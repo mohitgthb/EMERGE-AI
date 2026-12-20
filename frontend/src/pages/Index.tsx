@@ -8,7 +8,7 @@ import { AlertTriangle, CheckCircle, Clock, Users, Siren, Activity } from 'lucid
 const Dashboard = () => {
   const { analytics, accidents, fireIncidents, sosEvents, ambulances, fireBrigades, policeUnits, loading, connected } = useEmergencyStore();
 
-  if (loading && !analytics) return <LoadingState label="Loading dashboard..." />;
+  if (loading && !analytics) return <LoadingState message="Loading dashboard..." />;
   if (!connected && !analytics && !loading) return <BackendUnavailable />;
 
   const kpi = analytics ?? {
@@ -36,7 +36,7 @@ const Dashboard = () => {
       <div>
         <h2 className="text-lg font-bold text-foreground">Operations Dashboard</h2>
         <p className="text-xs text-muted-foreground font-mono mt-1">
-          REAL-TIME OVERVIEW • LAST UPDATED: {new Date().toLocaleTimeString('en-US', { hour12: false })}
+          REAL-TIME OVERVIEW â€¢ LAST UPDATED: {new Date().toLocaleTimeString('en-US', { hour12: false })}
         </p>
       </div>
 

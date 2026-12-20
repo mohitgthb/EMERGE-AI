@@ -2,7 +2,7 @@ const prisma = require("../config/db");
 const { dispatchEmergency } = require("../services/emergencyDispatchService");
 const { findNearbyCluster, mergeIntoCluster } = require("../services/incidentClusterService");
 const socket = require("../socket");
-const multer = require("multer");
+
 const path = require("path");
 const fs = require("fs");
 const axios = require("axios");
@@ -11,27 +11,7 @@ const FormData = require("form-data");
 const AI_API_URL = process.env.AI_API_URL || "http://localhost:8000";
 
 // ─── Multer setup ─────────────────────────────────────────────────────────────
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(__dirname, "../uploads")),
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    cb(null, "sos-" + uniqueSuffix + path.extname(file.originalname));
-  },
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowedTypes.test(file.mimetype);
-    if (mimetype && extname) return cb(null, true);
-    cb(new Error("Only image files are allowed"));
-  },
-}).single("emergencyImage");
-
-exports.uploadMiddleware = upload;
+exports.uploadMiddleware = require("../middleware/upload");
 
 // ─── Helper: rate-limit check ─────────────────────────────────────────────────
 async function checkRateLimit(deviceFingerprint) {
@@ -63,7 +43,7 @@ exports.verifySOSWithImage = async (req, res) => {
   try {
     const { latitude, longitude, timestamp, deviceRole, emergencyType: requestedType } = req.body;
 
-    if (!latitude || !longitude) {
+    if (latitude == null || longitude == null) {
       return res.status(400).json({ message: "Location (latitude, longitude) required" });
     }
     if (!req.file) {
@@ -72,7 +52,7 @@ exports.verifySOSWithImage = async (req, res) => {
 
     const imageUrl = `/uploads/${req.file.filename}`;
     const imagePath = path.join(__dirname, "../uploads", req.file.filename);
-    const deviceIP = req.headers["x-forwarded-for"] || req.socket.remoteAddress;
+    const deviceIP = req.ip;
     const userAgent = req.headers["user-agent"];
     const deviceFingerprint = `${deviceIP}_${userAgent}`;
 
@@ -119,7 +99,7 @@ exports.verifySOSWithImage = async (req, res) => {
         const parentEvent = await mergeIntoCluster(sosEvent.id, cluster.clusterId, imageUrl);
         return res.status(201).json({
           event_type: "CRIME",
-          confidence: 1.0,
+          confidence: 0,
           incident_id: cluster.clusterId,
           dispatch_created: false,
           clustered: true,
@@ -200,10 +180,10 @@ exports.verifySOSWithImage = async (req, res) => {
 
       return res.status(201).json({
         event_type: "CRIME",
-        confidence: 1.0,
+        confidence: 0,
         incident_id: sosEvent.id,
         dispatch_created: dispatch !== null,
-        dispatch: dispatch || undefined,
+
         sosEvent: {
           id: sosEvent.id,
           latitude: sosEvent.latitude,
@@ -227,30 +207,10 @@ exports.verifySOSWithImage = async (req, res) => {
         timeout: 30000,
       });
 
-      if (aiResponse.data) {
-        const d = aiResponse.data;
-        if (requestedType === "FIRE") {
-          aiResult.event_type = d.fire_detected || d.accident_detected ? "FIRE" : "NONE";
-          aiResult.confidence = d.confidence || (d.fire_detected ? 0.9 : 0);
-        } else {
-          if (d.accident_detected) {
-            aiResult.event_type = "ACCIDENT";
-            aiResult.confidence = d.confidence || 0.9;
-          } else if (d.fire_detected) {
-            aiResult.event_type = "FIRE";
-            aiResult.confidence = d.confidence || 0.9;
-          } else {
-            aiResult.event_type = "NONE";
-            aiResult.confidence = d.confidence || 0;
-          }
-        }
-      }
-    } catch (aiError) {
-      console.warn("AI verification unavailable:", aiError.message);
-      aiResult = {
-        event_type: requestedType === "FIRE" ? "FIRE" : "ACCIDENT",
-        confidence: 0.6,
-      };
+      aiResult = require("../services/classification")(aiResponse.data);
+    } catch {
+      await fs.promises.unlink(imagePath).catch(() => {});
+      return res.status(503).json({ message: "Image analysis unavailable. No incident created." });
     }
 
     const emergencyType =
@@ -434,7 +394,7 @@ exports.verifySOSWithImage = async (req, res) => {
       confidence: aiResult.confidence,
       incident_id: sosEvent.id,
       dispatch_created: dispatch !== null,
-      dispatch: dispatch || undefined,
+
       sosEvent: {
         id: sosEvent.id,
         latitude: sosEvent.latitude,
@@ -447,7 +407,7 @@ exports.verifySOSWithImage = async (req, res) => {
     });
   } catch (error) {
     console.error("Error in SOS verify:", error);
-    res.status(500).json({ message: "Failed to verify SOS", error: error.message });
+    res.status(500).json({ message: "Failed to verify SOS" });
   }
 };
 
@@ -461,7 +421,7 @@ exports.triggerSOS = async (req, res) => {
       deviceMAC,
     } = req.body;
 
-    if (!latitude || !longitude) {
+    if (latitude == null || longitude == null) {
       return res.status(400).json({ message: "Location required" });
     }
 
@@ -545,7 +505,7 @@ exports.triggerSOS = async (req, res) => {
     });
   } catch (error) {
     console.error("Error creating SOS event:", error);
-    res.status(500).json({ message: "Failed to create SOS event", error: error.message });
+    res.status(500).json({ message: "Failed to create SOS event" });
   }
 };
 
@@ -603,7 +563,7 @@ exports.verifySOSEvent = async (req, res) => {
     }
   } catch (error) {
     console.error("Error verifying SOS event:", error);
-    res.status(500).json({ message: "Verification failed", error: error.message });
+    res.status(500).json({ message: "Verification failed" });
   }
 };
 
@@ -638,7 +598,7 @@ exports.escalateSOSEvent = async (req, res) => {
     });
   } catch (error) {
     console.error("Error escalating SOS event:", error);
-    res.status(500).json({ message: "Escalation failed", error: error.message });
+    res.status(500).json({ message: "Escalation failed" });
   }
 };
 
@@ -661,6 +621,6 @@ exports.listSOSEvents = async (req, res) => {
     res.json(sosEvents);
   } catch (error) {
     console.error("Error listing SOS events:", error);
-    res.status(500).json({ message: "Failed to fetch SOS events", error: error.message });
+    res.status(500).json({ message: "Failed to fetch SOS events" });
   }
 };

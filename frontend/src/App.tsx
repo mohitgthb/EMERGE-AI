@@ -4,26 +4,28 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { useInactivityTimeout } from "@/hooks/useInactivityTimeout";
 import AppLayout from "@/components/AppLayout";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GlobalAlertProvider } from "@/components/GlobalAlertProvider";
-import { useRoleStore } from "@/stores/roleStore";
+import { getSocket } from "@/services/socket";
 import { useAuthStore } from "@/stores/authStore";
-import { useEmergencyStore } from "@/stores/emergencyStore";import { useDemoStore } from '@/stores/demoStore';import LandingPage from "./pages/LandingPage";
+import { useEmergencyStore } from "@/stores/emergencyStore";
+import { useDemoStore } from '@/stores/demoStore';
+const LandingPage = lazy(() => import("./pages/LandingPage"));
 import LoginPage from "./pages/LoginPage";
-import MapPage from "./pages/MapPage";
-import SOSPage from "./pages/SOSPage";
-import DispatchPage from "./pages/DispatchPage";
-import AmbulanceDashboard from "./pages/AmbulanceDashboard";
-import HospitalDashboard from "./pages/HospitalDashboard";
-import FireBrigadeDashboard from "./pages/FireBrigadeDashboard";
-import PoliceDashboard from "./pages/PoliceDashboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import DemoPage from "./pages/DemoPage";
-import VehicleCrashPage from "./pages/VehicleCrashPage";
-import NotFound from "./pages/NotFound";
+const MapPage = lazy(() => import("./pages/MapPage"));
+const SOSPage = lazy(() => import("./pages/SOSPage"));
+const DispatchPage = lazy(() => import("./pages/DispatchPage"));
+const AmbulanceDashboard = lazy(() => import("./pages/AmbulanceDashboard"));
+const HospitalDashboard = lazy(() => import("./pages/HospitalDashboard"));
+const FireBrigadeDashboard = lazy(() => import("./pages/FireBrigadeDashboard"));
+const PoliceDashboard = lazy(() => import("./pages/PoliceDashboard"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const DemoPage = lazy(() => import("./pages/DemoPage"));
+const VehicleCrashPage = lazy(() => import("./pages/VehicleCrashPage"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,59 +41,48 @@ function AppInit() {
   const initSocket = useEmergencyStore((s) => s.initSocket);
   const fetchAll = useEmergencyStore((s) => s.fetchAll);
   const checkAuth = useAuthStore((s) => s.checkAuth);
-  const joinVehicleRoom = useAuthStore((s) => s.joinVehicleRoom);
+
   const initDemoSocket = useDemoStore((s) => s.initDemoSocket);
   const fetchDemoStatus = useDemoStore((s) => s.fetchStatus);
 
   // Auto-logout on 30 min inactivity
   useInactivityTimeout();
 
+  const token = useAuthStore(s => s.token);
+  const role = useAuthStore(s => s.operator?.role);
+  useEffect(() => { void checkAuth(); }, [checkAuth]);
   useEffect(() => {
+    if (!token) return;
+    const socket = getSocket();
     initSocket();
-    // Authenticate first so fetchAll sends the JWT token,
-    // allowing the backend to scope dispatches by vehicleId
-    checkAuth().then(() => {
-      joinVehicleRoom();
-      fetchAll();
-      // Initialize demo simulation socket listeners and sync status
+    socket.connect();
+    void fetchAll();
+    if (role === 'ADMIN') {
       initDemoSocket();
-      fetchDemoStatus();
-    });
-  }, [initSocket, fetchAll, checkAuth, joinVehicleRoom, initDemoSocket, fetchDemoStatus]);
-
+      void fetchDemoStatus();
+    }
+    return () => { socket.disconnect(); };
+  }, [token, role, initSocket, fetchAll, initDemoSocket, fetchDemoStatus]);
   return null;
 }
 
-/**
- * Determines which dashboard to show based on:
- * 1. If an operator is logged in → show their role-specific dashboard
- * 2. Otherwise fall back to the role-store (legacy role picker)
- */
 function RoleDashboard() {
-  const { isAuthenticated, operator } = useAuthStore();
-  const role = useRoleStore((s) => s.currentRole);
-
-  // If operator is logged in, use their role
-  if (isAuthenticated && operator) {
-    switch (operator.role) {
-      case 'AMBULANCE': return <AmbulanceDashboard />;
-      case 'HOSPITAL': return <HospitalDashboard />;
-      case 'FIRE_BRIGADE': return <FireBrigadeDashboard />;
-      case 'POLICE': return <PoliceDashboard />;
-      case 'ADMIN': return <AdminDashboard />;
-      default: return <AmbulanceDashboard />;
-    }
+  const operator = useAuthStore(s => s.operator);
+  switch (operator?.role) {
+    case 'AMBULANCE': return <AmbulanceDashboard />;
+    case 'HOSPITAL': return <HospitalDashboard />;
+    case 'FIRE_BRIGADE': return <FireBrigadeDashboard />;
+    case 'POLICE': return <PoliceDashboard />;
+    case 'ADMIN': return <AdminDashboard />;
+    default: return <Navigate to="/login" replace />;
   }
+}
 
-  // Fallback to role store selection
-  switch (role) {
-    case 'ambulance': return <AmbulanceDashboard />;
-    case 'hospital': return <HospitalDashboard />;
-    case 'fire_brigade': return <FireBrigadeDashboard />;
-    case 'police': return <PoliceDashboard />;
-    case 'admin': return <AdminDashboard />;
-    default: return <AdminDashboard />;
-  }
+function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
+  const { operator, isAuthenticated } = useAuthStore();
+  if (!isAuthenticated || !operator) return <Navigate to="/login" replace />;
+  if (admin && operator.role !== 'ADMIN') return <Navigate to="/dashboard" replace />;
+  return children;
 }
 
 const App = () => (
@@ -105,17 +96,19 @@ const App = () => (
         <BrowserRouter>
           <AppInit />
           <AppLayout>
+            <Suspense fallback={<p role="status">Loading dashboard…</p>}>
             <Routes>
               <Route path="/" element={<LandingPageWrapper />} />
               <Route path="/login" element={<LoginGuard />} />
               <Route path="/dashboard" element={<RoleDashboard />} />
-              <Route path="/map" element={<MapPage />} />
-              <Route path="/sos" element={<SOSPage />} />
-              <Route path="/dispatch" element={<DispatchPage />} />
-              <Route path="/demo" element={<DemoPage />} />
-              <Route path="/vehicle-crash" element={<VehicleCrashPage />} />
+              <Route path="/map" element={<Protected><MapPage /></Protected>} />
+              <Route path="/sos" element={<Protected><SOSPage /></Protected>} />
+              <Route path="/dispatch" element={<Protected><DispatchPage /></Protected>} />
+              <Route path="/demo" element={<Protected admin><DemoPage /></Protected>} />
+              <Route path="/vehicle-crash" element={<Protected><VehicleCrashPage /></Protected>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </AppLayout>
         </BrowserRouter>
         </GlobalAlertProvider>
@@ -126,11 +119,8 @@ const App = () => (
 );
 
 function LandingPageWrapper() {
-  const role = useRoleStore((s) => s.currentRole);
-  if (role !== 'public') {
-    return <RoleDashboard />;
-  }
-  return <LandingPage />;
+  const loggedIn = useAuthStore(s => s.isAuthenticated);
+  return loggedIn ? <RoleDashboard /> : <LandingPage />;
 }
 
 /** Redirect to dashboard if already logged in, otherwise show login */

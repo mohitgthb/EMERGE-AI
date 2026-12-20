@@ -127,6 +127,14 @@ class DetectionConfig(BaseModel):
 
 # Global configuration
 CONFIG = DetectionConfig()
+# Never forward service credentials to a URL supplied by the request.
+BACKEND_ORIGIN = os.environ.get("BACKEND_URL", "http://localhost:5000").rstrip("/")
+
+
+def callback_headers():
+    key = os.environ.get("INFERENCE_KEY", "")
+    return {"X-Inference-Key": key} if key else {}
+
 
 # Detection state management
 class DetectionState:
@@ -260,7 +268,7 @@ def notify_backend(accident_data: dict) -> bool:
         return False
     
     try:
-        backend_endpoint = f"{CONFIG.backend_url}/api/ai/ai-callback"
+        backend_endpoint = f"{BACKEND_ORIGIN}/api/ai/ai-callback"
         
         print(f"\n🔔 Notifying backend at {backend_endpoint}...", flush=True)
         print(f"   Data: {json.dumps(accident_data, indent=2)}", flush=True)
@@ -268,7 +276,8 @@ def notify_backend(accident_data: dict) -> bool:
         response = requests.post(
             backend_endpoint,
             json=accident_data,
-            headers={"Content-Type": "application/json"},
+            headers=callback_headers(),
+            allow_redirects=False,
             timeout=10
         )
         
@@ -292,7 +301,7 @@ def notify_backend(accident_data: dict) -> bool:
             return False
             
     except requests.exceptions.ConnectionError:
-        print(f"❌ Backend not reachable at {CONFIG.backend_url}", flush=True)
+        print(f"❌ Backend not reachable at {BACKEND_ORIGIN}", flush=True)
         print("   Make sure backend server is running: cd backend && npm start", flush=True)
         return False
     except requests.exceptions.Timeout:
@@ -997,10 +1006,12 @@ async def analyze_density(request: DensityRequest):
         }
 
         # Push to backend
-        backend = request.backend_url or CONFIG.backend_url
+        backend = BACKEND_ORIGIN
         try:
             resp = requests.post(
                 f"{backend}/api/predictive/density",
+                headers=callback_headers(),
+                allow_redirects=False,
                 json={
                     "cameraId": request.camera_id,
                     "latitude": request.latitude,

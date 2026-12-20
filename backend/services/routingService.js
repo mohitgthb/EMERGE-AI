@@ -1,6 +1,6 @@
 const { distanceKm } = require("../utils/geo");
 
-const OSRM_BASE_URL = process.env.OSRM_BASE_URL || "http://router.project-osrm.org";
+const OSRM_BASE_URL = process.env.OSRM_BASE_URL || "http://localhost:5001";
 
 /**
  * Returns a route from (fromLat,fromLng) to (toLat,toLng).
@@ -26,7 +26,7 @@ exports.getRoute = async ({ fromLat, fromLng, toLat, toLng }) => {
   const url = `${OSRM_BASE_URL}/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson&steps=false`;
 
   try {
-    const resp = await fetchFn(url, { method: "GET" });
+    const resp = await fetchFn(url, { method: "GET", signal: AbortSignal.timeout(4000) });
     if (!resp.ok) throw new Error(`OSRM HTTP ${resp.status}`);
 
     const data = await resp.json();

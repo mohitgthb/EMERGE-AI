@@ -96,7 +96,7 @@ exports.listAccidents = async (req, res) => {
     res.json(accidents);
   } catch (error) {
     console.error("Error listing accidents:", error);
-    res.status(500).json({ message: "Failed to fetch accidents", error: error.message });
+    res.status(500).json({ message: "Failed to fetch accidents" });
   }
 };
 
@@ -110,6 +110,6 @@ exports.getAccident = async (req, res) => {
     if (!accident) return res.status(404).json({ message: "Accident not found" });
     res.json(accident);
   } catch (error) {
-    res.status(500).json({ message: "Failed to fetch accident", error: error.message });
+    res.status(500).json({ message: "Failed to fetch accident" });
   }
 };

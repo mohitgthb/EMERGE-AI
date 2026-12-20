@@ -1,0 +1,48 @@
+name: Verify EMERGE-AI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: emerge
+          POSTGRES_PASSWORD: local-ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:local-ci@localhost:5432/emerge
+      INTEGRATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Check Python inference syntax
+        run: python3 -m py_compile model/inference/api_server.py
+      - name: Test API on fresh PostgreSQL
+        working-directory: backend
+        run: |
+          export SEED_PASSWORD="$(openssl rand -hex 20)"
+          npm ci
+          npm run db:generate
+          npm run db:migrate
+          npm run db:seed-pune
+          npm test
+      - name: Verify dashboard
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build

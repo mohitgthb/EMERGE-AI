@@ -24,7 +24,7 @@ export default function HospitalDashboard() {
     });
   }, [dispatches, ambulances, hospitals]);
 
-  if (loading && hospitals.length === 0) return <LoadingState label="Loading hospital data..." />;
+  if (loading && hospitals.length === 0) return <LoadingState message="Loading hospital data..." />;
   if (!connected && hospitals.length === 0 && !loading) return <BackendUnavailable />;
 
   const totalBeds = hospitals.reduce((sum, h) => sum + h.beds, 0);
@@ -32,11 +32,11 @@ export default function HospitalDashboard() {
   const mapMarkers: MapMarker[] = [
     ...hospitals.map((h) => ({
       id: h.id, lat: h.latitude, lng: h.longitude,
-      label: h.name, color: '#22c55e', icon: '??',
+      label: h.name, color: '#22c55e', icon: '🏥',
     })),
     ...ambulances.filter((a) => a.status === 'EN_ROUTE').map((a) => ({
       id: a.id, lat: a.latitude, lng: a.longitude,
-      label: a.vehicleNo, color: '#3b82f6', icon: '??',
+      label: a.vehicleNo, color: '#3b82f6', icon: '🚑',
     })),
   ];
 
@@ -47,14 +47,14 @@ export default function HospitalDashboard() {
           <HospitalIcon className="w-5 h-5 text-primary" /> Hospital Dashboard
         </h2>
         <p className="text-xs text-muted-foreground font-mono mt-1">
-          {activeDispatches.length} INCOMING � {totalBeds} BEDS TOTAL
+          {activeDispatches.length} INCOMING · {totalBeds} BEDS TOTAL
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {hospitals.length === 0 ? (
           <div className="col-span-3">
-            <EmptyState title="No hospitals" description="No hospitals registered." />
+            <EmptyState message="No hospitals" description="No hospitals registered." />
           </div>
         ) : (
           hospitals.map((h) => (
@@ -76,7 +76,7 @@ export default function HospitalDashboard() {
           Active Dispatches to Hospitals
         </h3>
         {activeDispatches.length === 0 ? (
-          <EmptyState title="No incoming patients" description="No active ambulance dispatches at this time." />
+          <EmptyState message="No incoming patients" description="No active ambulance dispatches at this time." />
         ) : (
           <div className="space-y-3">
             {activeDispatches.map((d) => (

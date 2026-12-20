@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Operator, OperatorRole } from '@/types';
 import { authApi } from '@/services/api';
-import { getSocket } from '@/services/socket';
 
 interface AuthState {
   token: string | null;
@@ -17,10 +16,6 @@ interface AuthState {
   logout: () => void;
   switchAccount: () => void;
   checkAuth: () => Promise<void>;
-  joinVehicleRoom: () => void;
-  leaveVehicleRoom: () => void;
-  joinHospitalRoom: () => void;
-  leaveHospitalRoom: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -45,12 +40,6 @@ export const useAuthStore = create<AuthState>()(
             error: null,
           });
 
-          // Join vehicle-specific socket room
-          if (result.operator.vehicleId) {
-            const socket = getSocket();
-            socket.emit('JOIN_VEHICLE_ROOM', result.operator.vehicleId);
-          }
-
           return true;
         } catch (err: any) {
           const message = err?.response?.data?.message || 'Login failed';
@@ -71,11 +60,6 @@ export const useAuthStore = create<AuthState>()(
             loading: false,
             error: null,
           });
-
-          if (result.operator.vehicleId) {
-            const socket = getSocket();
-            socket.emit('JOIN_VEHICLE_ROOM', result.operator.vehicleId);
-          }
 
           return true;
         } catch (err: any) {
@@ -98,11 +82,6 @@ export const useAuthStore = create<AuthState>()(
             error: null,
           });
 
-          if (result.operator.hospitalId) {
-            const socket = getSocket();
-            socket.emit('JOIN_HOSPITAL_ROOM', result.operator.hospitalId);
-          }
-
           return true;
         } catch (err: any) {
           const message = err?.response?.data?.message || 'Login failed';
@@ -112,21 +91,6 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
-        const { operator } = get();
-        // Leave vehicle/hospital room
-        if (operator?.vehicleId) {
-          try {
-            const socket = getSocket();
-            socket.emit('LEAVE_VEHICLE_ROOM', operator.vehicleId);
-          } catch {}
-        }
-        if (operator?.hospitalId) {
-          try {
-            const socket = getSocket();
-            socket.emit('LEAVE_HOSPITAL_ROOM', operator.hospitalId);
-          } catch {}
-        }
-
         localStorage.removeItem('emerge-ai-token');
         localStorage.removeItem('emerge-ai-last-activity');
         set({
@@ -139,34 +103,7 @@ export const useAuthStore = create<AuthState>()(
         authApi.logout().catch(() => {});
       },
 
-      switchAccount: () => {
-        // Same as logout but intended for switching to a different vehicle/hospital login
-        const { operator } = get();
-        if (operator?.vehicleId) {
-          try {
-            const socket = getSocket();
-            socket.emit('LEAVE_VEHICLE_ROOM', operator.vehicleId);
-          } catch {}
-        }
-        if (operator?.hospitalId) {
-          try {
-            const socket = getSocket();
-            socket.emit('LEAVE_HOSPITAL_ROOM', operator.hospitalId);
-          } catch {}
-        }
-
-        localStorage.removeItem('emerge-ai-token');
-        localStorage.removeItem('emerge-ai-last-activity');
-        set({
-          token: null,
-          operator: null,
-          isAuthenticated: false,
-          error: null,
-        });
-
-        authApi.logout().catch(() => {});
-      },
-
+      switchAccount: () => get().logout(),
       checkAuth: async () => {
         const token = localStorage.getItem('emerge-ai-token');
         if (!token) {
@@ -182,51 +119,10 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
           });
 
-          // Re-join vehicle/hospital room on reconnect
-          if (result.operator.vehicleId) {
-            const socket = getSocket();
-            socket.emit('JOIN_VEHICLE_ROOM', result.operator.vehicleId);
-          }
-          if (result.operator.hospitalId) {
-            const socket = getSocket();
-            socket.emit('JOIN_HOSPITAL_ROOM', result.operator.hospitalId);
-          }
         } catch {
           // Token expired or invalid
           localStorage.removeItem('emerge-ai-token');
           set({ token: null, operator: null, isAuthenticated: false });
-        }
-      },
-
-      joinVehicleRoom: () => {
-        const { operator } = get();
-        if (operator?.vehicleId) {
-          const socket = getSocket();
-          socket.emit('JOIN_VEHICLE_ROOM', operator.vehicleId);
-        }
-      },
-
-      leaveVehicleRoom: () => {
-        const { operator } = get();
-        if (operator?.vehicleId) {
-          const socket = getSocket();
-          socket.emit('LEAVE_VEHICLE_ROOM', operator.vehicleId);
-        }
-      },
-
-      joinHospitalRoom: () => {
-        const { operator } = get();
-        if (operator?.hospitalId) {
-          const socket = getSocket();
-          socket.emit('JOIN_HOSPITAL_ROOM', operator.hospitalId);
-        }
-      },
-
-      leaveHospitalRoom: () => {
-        const { operator } = get();
-        if (operator?.hospitalId) {
-          const socket = getSocket();
-          socket.emit('LEAVE_HOSPITAL_ROOM', operator.hospitalId);
         }
       },
     }),

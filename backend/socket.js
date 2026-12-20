@@ -1,63 +1,35 @@
+const jwt = require("jsonwebtoken");
+const { origins, JWT_SECRET } = require("./config/runtime");
 let io;
 
 module.exports = {
     init: (httpServer) => {
         io = require("socket.io")(httpServer, {
             cors: {
-                origin: ["http://localhost:5173", "http://localhost:5000", "http://localhost:8080", "http://127.0.0.1:8080", "null"],
+                origin: origins,
                 methods: ["GET", "POST", "PUT", "DELETE"],
                 credentials: true,
             },
         });
 
-        io.on("connection", (socket) => {
-            console.log("New client connected:", socket.id);
-
-            // Allow operators to join their vehicle-specific room
-            socket.on("JOIN_VEHICLE_ROOM", (vehicleId) => {
-                if (vehicleId) {
-                    socket.join(`vehicle:${vehicleId}`);
-                    console.log(`[Socket] ${socket.id} joined room vehicle:${vehicleId}`);
-                }
-            });
-
-            socket.on("LEAVE_VEHICLE_ROOM", (vehicleId) => {
-                if (vehicleId) {
-                    socket.leave(`vehicle:${vehicleId}`);
-                    console.log(`[Socket] ${socket.id} left room vehicle:${vehicleId}`);
-                }
-            });
-
-            // Allow hospital operators to join their hospital-specific room
-            socket.on("JOIN_HOSPITAL_ROOM", (hospitalId) => {
-                if (hospitalId) {
-                    socket.join(`hospital:${hospitalId}`);
-                    console.log(`[Socket] ${socket.id} joined room hospital:${hospitalId}`);
-                }
-            });
-
-            socket.on("LEAVE_HOSPITAL_ROOM", (hospitalId) => {
-                if (hospitalId) {
-                    socket.leave(`hospital:${hospitalId}`);
-                    console.log(`[Socket] ${socket.id} left room hospital:${hospitalId}`);
-                }
-            });
-
-            // Demo simulation controls via socket
-            socket.on("DEMO_REQUEST_STATUS", () => {
-                try {
-                    const demoService = require("./services/demoSimulationService");
-                    socket.emit("DEMO_STATUS_RESPONSE", demoService.getActiveSimulations());
-                } catch (e) {
-                    socket.emit("DEMO_STATUS_RESPONSE", { enabled: false, simulations: [] });
-                }
-            });
-
-            socket.on("disconnect", () => {
-                console.log("Client disconnected:", socket.id);
-            });
+        io.use((socket, next) => {
+            const origin = socket.handshake.headers.origin;
+            if (origin && !origins.includes(origin)) return next(new Error("Forbidden"));
+            try {
+                socket.data.operator = jwt.verify(socket.handshake.auth.token, JWT_SECRET);
+            } catch {
+                return next(new Error("Authentication required"));
+            }
+            next();
         });
 
+        io.on("connection", (socket) => {
+            const { vehicleId, hospitalId, exp } = socket.data.operator;
+            if (vehicleId) socket.join('vehicle:' + vehicleId);
+            if (hospitalId) socket.join('hospital:' + hospitalId);
+            const expiry = setTimeout(() => socket.disconnect(true), exp * 1000 - Date.now());
+            socket.once("disconnect", () => clearTimeout(expiry));
+        });
         return io;
     },
     getIO: () => {

@@ -142,7 +142,7 @@ export function RouteMapLayer({
   hospitals = [],
   greenCorridorSignals = [],
   greenCorridorActive = false,
-  center = [34.0522, -118.2437],
+  center = [18.5204, 73.8567],
   zoom = 14,
   height = '450px',
   className,

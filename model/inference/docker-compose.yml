@@ -11,6 +11,8 @@ services:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      - INFERENCE_KEY
+      - BACKEND_URL
       - MODEL_PATH=/app/yolov8s.pt
       - CNN_MODEL_PATH=/app/models/accident_detection_model.pth
     volumes:

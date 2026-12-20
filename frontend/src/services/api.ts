@@ -1,3 +1,4 @@
+import { shouldRetry } from './retry';
 import axios, { AxiosError, type AxiosInstance } from 'axios';
 import type {
   Accident,
@@ -29,7 +30,7 @@ import type {
 } from '@/types';
 
 // ─── Axios Instance ──────────────────────────────────────────────────────────
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
 
 const api: AxiosInstance = axios.create({
   baseURL: `${API_URL}/api`,
@@ -42,8 +43,10 @@ const api: AxiosInstance = axios.create({
 api.interceptors.response.use(
   (res) => res,
   async (error: AxiosError) => {
-    const config = error.config as any;
-    if (!config || config._retryCount >= 2) return Promise.reject(error);
+    const config = error.config as (typeof error.config & { _retryCount?: number });
+    if (!config || !shouldRetry(config.method, error.response?.status, config._retryCount, axios.isCancel(error))) {
+      return Promise.reject(error);
+    }
     config._retryCount = (config._retryCount || 0) + 1;
     await new Promise((r) => setTimeout(r, 1000 * config._retryCount));
     return api(config);

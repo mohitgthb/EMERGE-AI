@@ -13,7 +13,7 @@ exports.listPoliceUnits = async (req, res) => {
     res.json(policeUnits);
   } catch (error) {
     console.error("Error listing police units:", error);
-    res.status(500).json({ message: "Failed to fetch police units", error: error.message });
+    res.status(500).json({ message: "Failed to fetch police units" });
   }
 };
 
@@ -28,7 +28,7 @@ exports.createPoliceUnit = async (req, res) => {
     res.status(201).json(policeUnit);
   } catch (error) {
     console.error("Error creating police unit:", error);
-    res.status(500).json({ message: "Failed to create police unit", error: error.message });
+    res.status(500).json({ message: "Failed to create police unit" });
   }
 };
 
@@ -53,6 +53,6 @@ exports.updatePoliceUnitStatus = async (req, res) => {
     res.json(policeUnit);
   } catch (error) {
     console.error("Error updating police unit status:", error);
-    res.status(500).json({ message: "Failed to update status", error: error.message });
+    res.status(500).json({ message: "Failed to update status" });
   }
 };

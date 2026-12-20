@@ -81,7 +81,7 @@ exports.login = async (req, res) => {
     });
   } catch (error) {
     console.error("Login error:", error);
-    res.status(500).json({ message: "Login failed", error: error.message });
+    res.status(500).json({ message: "Login failed" });
   }
 };
 
@@ -128,7 +128,7 @@ exports.getMe = async (req, res) => {
     });
   } catch (error) {
     console.error("Get me error:", error);
-    res.status(500).json({ message: "Failed to get operator info", error: error.message });
+    res.status(500).json({ message: "Failed to get operator info" });
   }
 };
 
@@ -219,7 +219,7 @@ exports.vehicleLogin = async (req, res) => {
     });
   } catch (error) {
     console.error("Vehicle login error:", error);
-    res.status(500).json({ message: "Login failed", error: error.message });
+    res.status(500).json({ message: "Login failed" });
   }
 };
 
@@ -304,7 +304,7 @@ exports.hospitalLogin = async (req, res) => {
     });
   } catch (error) {
     console.error("Hospital login error:", error);
-    res.status(500).json({ message: "Login failed", error: error.message });
+    res.status(500).json({ message: "Login failed" });
   }
 };
 
@@ -356,7 +356,7 @@ exports.listOperators = async (req, res) => {
     return res.json(result);
   } catch (error) {
     console.error("List operators error:", error);
-    res.status(500).json({ message: "Failed to list operators", error: error.message });
+    res.status(500).json({ message: "Failed to list operators" });
   }
 };
 
@@ -462,7 +462,7 @@ exports.createOperator = async (req, res) => {
     if (error.code === "P2002") {
       return res.status(409).json({ message: "Operator ID or vehicle already assigned" });
     }
-    res.status(500).json({ message: "Failed to create operator", error: error.message });
+    res.status(500).json({ message: "Failed to create operator" });
   }
 };
 
@@ -501,7 +501,7 @@ exports.updateOperator = async (req, res) => {
   } catch (error) {
     console.error("Update operator error:", error);
     if (error.code === "P2025") return res.status(404).json({ message: "Operator not found" });
-    res.status(500).json({ message: "Failed to update operator", error: error.message });
+    res.status(500).json({ message: "Failed to update operator" });
   }
 };
 
@@ -518,6 +518,6 @@ exports.deleteOperator = async (req, res) => {
   } catch (error) {
     console.error("Delete operator error:", error);
     if (error.code === "P2025") return res.status(404).json({ message: "Operator not found" });
-    res.status(500).json({ message: "Failed to delete operator", error: error.message });
+    res.status(500).json({ message: "Failed to delete operator" });
   }
 };

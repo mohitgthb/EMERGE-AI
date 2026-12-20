@@ -94,7 +94,7 @@ export default function DispatchPage() {
 
   const selected = selectedId ? allDispatches.find((d) => d.id === selectedId) : null;
 
-  if (loading && allDispatches.length === 0) return <LoadingState label="Loading dispatches..." />;
+  if (loading && allDispatches.length === 0) return <LoadingState message="Loading dispatches..." />;
   if (!connected && allDispatches.length === 0 && !loading) return <BackendUnavailable />;
 
   // Detail view for selected dispatch
@@ -196,7 +196,7 @@ export default function DispatchPage() {
       <div>
         <h3 className="text-sm font-semibold text-foreground mb-3">Active Dispatches</h3>
         {allDispatches.length === 0 ? (
-          <EmptyState title="No dispatches" description="No active dispatches at this time." />
+          <EmptyState message="No dispatches" description="No active dispatches at this time." />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
             {allDispatches.map((d) => (

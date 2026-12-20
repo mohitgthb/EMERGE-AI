@@ -35,9 +35,9 @@ export default function IncidentSuccessScreen({
           <div className="w-20 h-20 mx-auto rounded-full bg-status-success/10 border-2 border-status-success/30 flex items-center justify-center">
             <CheckCircle className="w-10 h-10 text-status-success" />
           </div>
-          <h2 className="text-xl font-bold text-foreground">Emergency Confirmed</h2>
+          <h2 className="text-xl font-bold text-foreground">Simulation report received</h2>
           <p className="text-sm text-muted-foreground">
-            Your SOS has been verified and emergency services have been notified.
+            This demo does not contact emergency services.
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export default function IncidentSuccessScreen({
             </div>
             <div className="rounded-lg bg-muted/50 p-3 text-center">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Confidence</p>
-              <div className="text-sm font-bold text-foreground">{(confidence * 100).toFixed(0)}%</div>
+              <div className="text-sm font-bold text-foreground">{eventType === 'CRIME' ? 'Manual report' : Math.round(confidence * 100) + '%'}</div>
             </div>
           </div>
 
@@ -77,7 +77,7 @@ export default function IncidentSuccessScreen({
               </div>
               <div className="flex-1">
                 <p className="text-xs font-medium text-foreground">Incident Confirmed</p>
-                <p className="text-[10px] text-muted-foreground">AI verified the emergency scene</p>
+                <p className="text-[10px] text-muted-foreground">Report saved in the simulator</p>
               </div>
               <Clock className="w-3 h-3 text-status-success" />
             </div>
@@ -91,10 +91,10 @@ export default function IncidentSuccessScreen({
               </div>
               <div className="flex-1">
                 <p className="text-xs font-medium text-foreground">
-                  {dispatchCreated ? 'Help Dispatched' : 'Dispatching…'}
+                  {dispatchCreated ? 'Simulated dispatch' : 'No new dispatch'}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
-                  {dispatchCreated ? 'Emergency vehicle assigned' : 'Finding nearest available unit'}
+                  {dispatchCreated ? 'Demo vehicle assigned' : 'No new unit assignment confirmed'}
                 </p>
               </div>
               {dispatchCreated && <Clock className="w-3 h-3 text-status-success" />}
@@ -107,34 +107,18 @@ export default function IncidentSuccessScreen({
                 </div>
                 <div className="flex-1">
                   <p className="text-xs font-medium text-foreground">Vehicle En Route</p>
-                  <p className="text-[10px] text-muted-foreground">Heading to your location</p>
+                  <p className="text-[10px] text-muted-foreground">Simulated route in progress</p>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Safety tips */}
-        <div className="rounded-xl border bg-card p-4 space-y-2">
-          <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">While You Wait</h4>
-          {[
-            'Stay at your current location if safe',
-            'Keep your phone on and accessible',
-            'If injured, avoid unnecessary movement',
-            'Signal responders when they arrive',
-          ].map((tip, i) => (
-            <div key={i} className="flex items-start gap-2">
-              <Shield className="w-3 h-3 text-status-success mt-0.5 shrink-0" />
-              <span className="text-xs text-muted-foreground">{tip}</span>
-            </div>
-          ))}
-        </div>
-
         {/* Actions */}
         <div className="flex gap-3">
           <Button onClick={onViewMap} className="flex-1" variant="default" size="lg">
             <MapPin className="w-4 h-4 mr-2" />
-            View on Map
+            Operator map
           </Button>
           <Button onClick={onClose} variant="outline" size="lg" className="flex-1">
             Close

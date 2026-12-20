@@ -8,7 +8,7 @@ exports.listHospitals = async (req, res) => {
     res.json(hospitals);
   } catch (error) {
     console.error("Error listing hospitals:", error);
-    res.status(500).json({ message: "Failed to fetch hospitals", error: error.message });
+    res.status(500).json({ message: "Failed to fetch hospitals" });
   }
 };
 

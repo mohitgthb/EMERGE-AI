@@ -7,7 +7,6 @@ import { EvidenceViewer } from '@/components/EvidenceViewer';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { ReassignmentMonitor } from '@/components/ReassignmentMonitor';
-import { useRoleStore, type UserRole } from '@/stores/roleStore';
 import { useEmergencyStore } from '@/stores/emergencyStore';
 import { LoadingState, EmptyState, BackendUnavailable } from '@/components/ErrorBoundary';
 import { mediaUrl, authApi, dispatchApi } from '@/services/api';
@@ -20,21 +19,13 @@ import { cn } from '@/lib/utils';
 import { DemoModeToggle } from '@/components/DemoModeToggle';
 import { PredictiveInsightsWidget } from '@/components/PredictiveInsightsWidget';
 
-const allRoles: { value: UserRole; label: string }[] = [
-  { value: 'admin', label: 'Admin' },
-  { value: 'ambulance', label: 'Ambulance' },
-  { value: 'hospital', label: 'Hospital' },
-  { value: 'fire_brigade', label: 'Fire Brigade' },
-  { value: 'police', label: 'Police' },
-];
-
 type VehicleRow = { id: string; callSign: string; type: string; status: string };
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'dispatches' | 'operators' | 'roles' | 'analytics' | 'predictive'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'dispatches' | 'operators' | 'analytics' | 'predictive'>('overview');
   const { accidents, fireIncidents, sosEvents, ambulances, fireBrigades, policeUnits, dispatches, analytics, loading, connected } = useEmergencyStore();
 
-  if (loading && !analytics) return <LoadingState label="Loading admin data..." />;
+  if (loading && !analytics) return <LoadingState message="Loading admin data..." />;
   if (!connected && !analytics && !loading) return <BackendUnavailable />;
 
   const kpi = analytics ?? {
@@ -65,23 +56,23 @@ export default function AdminDashboard() {
     })),
     ...fireIncidents.map((f) => ({
       id: f.id, lat: f.latitude, lng: f.longitude,
-      label: 'Fire', color: '#ef4444', icon: '??',
+      label: 'Fire', color: '#ef4444', icon: '🔥',
     })),
     ...sosEvents.filter((s) => s.status === 'PENDING').map((s) => ({
       id: s.id, lat: s.latitude, lng: s.longitude,
-      label: s.emergencyType, color: '#f59e0b', icon: '??',
+      label: s.emergencyType, color: '#f59e0b', icon: '🆘',
     })),
     ...ambulances.map((a) => ({
       id: a.id, lat: a.latitude, lng: a.longitude,
-      label: a.vehicleNo, color: '#3b82f6', icon: '??',
+      label: a.vehicleNo, color: '#3b82f6', icon: '🚑',
     })),
     ...fireBrigades.map((f) => ({
       id: f.id, lat: f.latitude, lng: f.longitude,
-      label: f.vehicleNo, color: '#ef4444', icon: '??',
+      label: f.vehicleNo, color: '#ef4444', icon: '🚒',
     })),
     ...policeUnits.map((p) => ({
       id: p.id, lat: p.latitude, lng: p.longitude,
-      label: p.vehicleNo, color: '#a855f7', icon: '??',
+      label: p.vehicleNo, color: '#a855f7', icon: '🚓',
     })),
   ];
 
@@ -107,26 +98,19 @@ export default function AdminDashboard() {
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
             <Settings className="w-5 h-5 text-primary" /> Admin Control Center
           </h2>
-          <p className="text-xs text-muted-foreground font-mono mt-1">MASTER VIEW � ALL SYSTEMS</p>
+          <p className="text-xs text-muted-foreground font-mono mt-1">MASTER VIEW · ALL SYSTEMS</p>
         </div>
         <div className="flex items-center gap-3">
           <DemoModeToggle compact />
-          {[
-            { label: 'API', ok: connected },
-            { label: 'Sockets', ok: connected },
-            { label: 'AI Engine', ok: true },
-            { label: 'DB', ok: connected },
-          ].map((s) => (
-            <div key={s.label} className="flex items-center gap-1.5">
-              <span className={cn('w-2 h-2 rounded-full', s.ok ? 'bg-status-success' : 'bg-status-critical')} />
-              <span className="text-[10px] font-mono text-muted-foreground">{s.label}</span>
-            </div>
-          ))}
+          <span role="status" className="flex items-center gap-1.5 text-xs font-mono">
+            <span className={cn('w-2 h-2 rounded-full', connected ? 'bg-status-success' : 'bg-status-critical')} />
+            {connected ? 'Live updates connected' : 'Live updates offline'}
+          </span>
         </div>
       </div>
 
       <div className="flex gap-2 border-b pb-2 overflow-x-auto no-scrollbar">
-        {(['overview', 'vehicles', 'dispatches', 'operators', 'roles', 'analytics', 'predictive'] as const).map((tab) => (
+        {(['overview', 'vehicles', 'dispatches', 'operators', 'analytics', 'predictive'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -163,7 +147,7 @@ export default function AdminDashboard() {
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-foreground">All Vehicle Status</h3>
           {allVehicles.length === 0 ? (
-            <EmptyState title="No vehicles" description="No emergency vehicles registered." />
+            <EmptyState message="No vehicles" description="No emergency vehicles registered." />
           ) : (
             <div className="rounded-lg border bg-card overflow-x-auto">
               <table className="w-full text-sm min-w-[500px]">
@@ -201,34 +185,6 @@ export default function AdminDashboard() {
 
       {activeTab === 'dispatches' && (
         <DispatchesTab dispatches={dispatches} ambulances={ambulances} fireBrigades={fireBrigades} policeUnits={policeUnits} />
-      )}
-
-      {activeTab === 'roles' && (
-        <div className="space-y-4">
-          <h3 className="text-sm font-semibold text-foreground">Role Assignment Panel</h3>
-          <p className="text-xs text-muted-foreground">Assign roles to devices/users. No signup required � roles are backend-configured.</p>
-          <div className="rounded-lg border bg-card p-4 space-y-3">
-            {[
-              { device: 'MH-12-AMB-001 (Rajesh Patil)', currentRole: 'ambulance' },
-              { device: 'Ruby Hall Clinic', currentRole: 'hospital' },
-              { device: 'MH-12-FB-001 (Nilesh Bhosale)', currentRole: 'fire_brigade' },
-              { device: 'MH-12-POL-001 (Insp. Patil)', currentRole: 'police' },
-              { device: 'ADMIN-001 (System Admin)', currentRole: 'admin' },
-            ].map((d) => (
-              <div key={d.device} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-md bg-secondary/50">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{d.device}</p>
-                  <p className="text-[11px] text-muted-foreground capitalize">{d.currentRole.replace('_', ' ')}</p>
-                </div>
-                <select className="bg-background border rounded-md px-3 py-1.5 text-xs text-foreground" defaultValue={d.currentRole}>
-                  {allRoles.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
 
       {activeTab === 'analytics' && (

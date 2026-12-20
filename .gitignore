@@ -78,3 +78,8 @@ model/models/
 *.h5
 *.pth
 *.tflite
+.env.*
+!.env.example
+*.pem
+*.key
+model/accidents/sos_SOS_*.jpg
