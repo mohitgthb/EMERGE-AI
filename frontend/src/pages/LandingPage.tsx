@@ -1,8 +1,7 @@
+import { isAxiosError } from 'axios';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { useRoleStore } from '@/stores/roleStore';
-import { useEmergencyStore } from '@/stores/emergencyStore';
 import { sosApi } from '@/services/api';
 import type { SOSVerifyResponse } from '@/services/api';
 import { AlertTriangle, Shield, Clock, Phone, MapPin, Radio, Siren, CheckCircle, ChevronRight, Camera } from 'lucide-react';
@@ -22,9 +21,6 @@ type SOSStep = 'idle' | 'type_select' | 'camera' | 'preview' | 'verifying' | 're
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const setRole = useRoleStore((s) => s.setRole);
-  const liveEvents = useEmergencyStore((s) => s.liveEvents);
-  const { fetchSOSEvents, fetchDispatches } = useEmergencyStore();
 
   // SOS camera flow
   const [step, setStep] = useState<SOSStep>('idle');
@@ -133,15 +129,16 @@ export default function LandingPage() {
         setTimeout(() => setStep('success'), 2500);
       }
 
-      fetchSOSEvents();
-      fetchDispatches();
     } catch (err) {
       console.error('SOS verification failed:', err);
       setVerifyPhase('result');
-      setVerifyResult('NONE');
+      setStep('idle');
+      setLocationError(isAxiosError(err) && err.response?.status === 503
+        ? 'Image analysis is offline. No incident was created.'
+        : 'Unable to confirm submission. Check your connection before trying again.');
       setConfidence(0);
     }
-  }, [capturedBlob, userLocation, fetchSOSEvents, fetchDispatches]);
+  }, [capturedBlob, userLocation, selectedEmergencyType]);
 
   const resetSOS = useCallback(() => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -154,11 +151,6 @@ export default function LandingPage() {
     setUploadProgress(0);
     setSelectedEmergencyType('ACCIDENT');
   }, [previewUrl]);
-
-  const enterDashboard = (role: 'ambulance' | 'hospital' | 'fire_brigade' | 'police' | 'admin') => {
-    setRole(role);
-    navigate('/dashboard');
-  };
 
   // ─── Render overlays ────────────────────────────────────────────
   if (step === 'type_select') {
@@ -217,15 +209,7 @@ export default function LandingPage() {
             <span className="text-sm font-bold tracking-wide text-foreground">EMERGE-AI</span>
           </div>
           <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
-            {(['admin', 'ambulance', 'hospital', 'fire_brigade', 'police'] as const).map((role) => (
-              <button
-                key={role}
-                onClick={() => enterDashboard(role)}
-                className="px-2 sm:px-3 py-1.5 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors capitalize whitespace-nowrap"
-              >
-                {role.replace('_', ' ')}
-              </button>
-            ))}
+            <Button onClick={() => navigate('/login')}>Operator sign in</Button>
           </div>
         </div>
       </nav>
@@ -235,14 +219,14 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-24 text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-status-critical/10 border border-status-critical/20 mb-8">
             <span className="w-2 h-2 rounded-full bg-status-critical animate-pulse-glow" />
-            <span className="text-xs font-mono text-status-critical">AI-POWERED EMERGENCY RESPONSE</span>
+            <span className="text-xs font-mono text-status-critical">EMERGENCY RESPONSE SIMULATOR</span>
           </div>
           <h1 className="text-5xl md:text-7xl font-black text-foreground tracking-tight leading-tight">
             Every Second<br />
             <span className="text-primary">Counts</span>
           </h1>
           <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto">
-            EMERGE-AI uses artificial intelligence to detect, verify, and coordinate emergency responses in real-time. One tap connects you to the help you need.
+            Practice submitting an incident and tracking a simulated dispatch. This demo cannot contact real emergency services. Use test photos and locations only.
           </p>
 
           <div className="mt-12">
@@ -282,7 +266,7 @@ export default function LandingPage() {
                 <p className="text-xs text-muted-foreground">Cooldown active — please wait</p>
               )}
               <p className="text-xs text-muted-foreground mt-2">
-                Tap to capture photo &amp; send AI-verified SOS
+                Capture a photo for a simulated SOS
               </p>
             </div>
           </div>
@@ -292,9 +276,9 @@ export default function LandingPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
-            { icon: AlertTriangle, title: 'AI Detection', desc: 'Automatic accident and fire detection via camera networks and sensors.' },
-            { icon: Clock, title: 'Sub-4min Response', desc: 'Average response time under 4 minutes with AI-optimized dispatch routing.' },
-            { icon: Phone, title: 'One-Tap SOS', desc: 'Instant emergency activation with automatic location sharing.' },
+            { icon: AlertTriangle, title: 'AI Detection', desc: 'Connect a separate image analysis service to classify accident and fire reports.' },
+            { icon: Clock, title: 'Dispatch tracking', desc: 'Track unit assignments and status changes in the operator dashboard.' },
+            { icon: Phone, title: 'One-Tap SOS', desc: 'Review a photo before sharing it with your browser location.' },
           ].map((f) => (
             <div key={f.title} className="rounded-xl border bg-card p-6 space-y-3 hover:border-primary/30 transition-colors">
               <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -307,32 +291,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-12 sm:pb-20">
-        <h2 className="text-lg font-bold text-foreground mb-4">Recent Emergency Activity</h2>
-        <div className="rounded-xl border bg-card divide-y">
-          {liveEvents.length === 0 ? (
-            <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-              No recent activity. Events will appear here in real-time.
-            </div>
-          ) : (
-            liveEvents.slice(0, 5).map((ev) => (
-              <div key={ev.id} className="px-5 py-3 flex items-center gap-3">
-                <span className={cn(
-                  'w-2 h-2 rounded-full shrink-0',
-                  ev.severity === 'CRITICAL' && 'bg-status-critical',
-                  ev.severity === 'HIGH' && 'bg-status-warning',
-                  ev.severity === 'MEDIUM' && 'bg-status-info',
-                  ev.severity === 'LOW' && 'bg-muted-foreground',
-                )} />
-                <span className="text-sm text-foreground flex-1">{ev.message}</span>
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  {new Date(ev.timestamp).toLocaleTimeString('en-US', { hour12: false })}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-      </section>
     </div>
   );
 }

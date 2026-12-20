@@ -4,7 +4,7 @@ const RATE_LIMIT_WINDOW = 5 * 60 * 1000;
 const MAX_SOS_COUNT = 3;
 
 exports.captureDeviceInfo = async (req, res, next) => {
-  const deviceIP = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+  const deviceIP = req.ip;
   const userAgent = req.headers['user-agent'];
   const deviceFingerprint = `${deviceIP}_${userAgent}`;
 

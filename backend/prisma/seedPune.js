@@ -3,7 +3,7 @@
  *
  * Idem­potent: uses upsert on unique fields so re-running is safe.
  * All coordinates are real Pune locations (WGS-84).
- * Passwords hashed with bcrypt (default: emerge123).
+ * Passwords hashed with bcrypt (default: SEED_PASSWORD).
  *
  * Usage:  node prisma/seedPune.js
  */
@@ -199,7 +199,10 @@ async function seedPune() {
   console.log("  EMERGE-AI  ·  Pune City Seed");
   console.log("═".repeat(60));
 
-  const defaultPassword = await bcrypt.hash("emerge123", 10);
+  if (process.env.NODE_ENV === "production" || !process.env.SEED_PASSWORD || process.env.SEED_PASSWORD.length < 12) {
+    throw new Error("Use a development database and set SEED_PASSWORD (12+ characters)");
+  }
+  const defaultPassword = await bcrypt.hash(process.env.SEED_PASSWORD, 12);
 
   // ── 1. Hospitals ──────────────────────────────────────────────────────
   console.log("\n🏥 Hospitals");
@@ -207,8 +210,8 @@ async function seedPune() {
   for (const h of HOSPITALS) {
     const rec = await prisma.hospital.upsert({
       where: { id: h.name.replace(/\s+/g, "-").toLowerCase() },
-      update: { latitude: h.latitude, longitude: h.longitude, beds: h.beds },
-      create: { name: h.name, latitude: h.latitude, longitude: h.longitude, beds: h.beds },
+      update: { latitude: h.latitude, longitude: h.longitude },
+      create: { id: h.name.replace(/\s+/g, "-").toLowerCase(), name: h.name, latitude: h.latitude, longitude: h.longitude, beds: h.beds },
     });
     hospitalRecords.push(rec);
     console.log(`   ✓ ${rec.name}  (${rec.beds} beds)  [${rec.latitude}, ${rec.longitude}]`);
@@ -220,7 +223,7 @@ async function seedPune() {
   for (const a of AMBULANCES) {
     const rec = await prisma.ambulance.upsert({
       where: { vehicleNo: a.vehicleNo },
-      update: { latitude: a.latitude, longitude: a.longitude, status: "AVAILABLE" },
+      update: { latitude: a.latitude, longitude: a.longitude },
       create: { vehicleNo: a.vehicleNo, latitude: a.latitude, longitude: a.longitude, status: "AVAILABLE" },
     });
     ambulanceRecords.push({ ...rec, zone: a.zone, driver: a.driver });
@@ -233,7 +236,7 @@ async function seedPune() {
   for (const fb of FIRE_BRIGADES) {
     const rec = await prisma.fireBrigade.upsert({
       where: { vehicleNo: fb.vehicleNo },
-      update: { latitude: fb.latitude, longitude: fb.longitude, status: "AVAILABLE" },
+      update: { latitude: fb.latitude, longitude: fb.longitude },
       create: { vehicleNo: fb.vehicleNo, latitude: fb.latitude, longitude: fb.longitude, status: "AVAILABLE" },
     });
     fireBrigadeRecords.push({ ...rec, zone: fb.zone, driver: fb.driver });
@@ -246,7 +249,7 @@ async function seedPune() {
   for (const pu of POLICE_UNITS) {
     const rec = await prisma.policeUnit.upsert({
       where: { vehicleNo: pu.vehicleNo },
-      update: { latitude: pu.latitude, longitude: pu.longitude, status: "AVAILABLE" },
+      update: { latitude: pu.latitude, longitude: pu.longitude },
       create: { vehicleNo: pu.vehicleNo, latitude: pu.latitude, longitude: pu.longitude, status: "AVAILABLE" },
     });
     policeUnitRecords.push({ ...rec, zone: pu.zone, officer: pu.officer });
@@ -285,7 +288,7 @@ async function seedPune() {
   }
 
   // ── 7. Operators (credentials) ──────────────────────────────────────
-  console.log("\n🔐 Operator Credentials  (password: emerge123)");
+  console.log("\n🔐 Operator Credentials  (password: SEED_PASSWORD)");
 
   // Admin operator
   await prisma.operator.upsert({
@@ -521,7 +524,7 @@ async function seedPune() {
   console.log(`  Sample SOS      : ${SAMPLE_SOS_EVENTS.length}`);
   console.log(`  Dispatches      : ${dispatchCount}`);
   console.log("─".repeat(60));
-  console.log("  All operator passwords: emerge123");
+  console.log("  All operator passwords: SEED_PASSWORD");
   console.log("═".repeat(60));
 }
 

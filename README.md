@@ -1,331 +1,100 @@
-# 🚑 EMERGE-AI
+# EMERGE-AI
 
-**Emergency Response Management System with AI-powered dispatch and green corridor automation**
+An emergency dispatch simulator for Pune. Submit a test incident, follow a unit on the map, and see how an assignment changes the operator dashboard.
 
-An intelligent emergency response system that automatically detects accidents, dispatches the nearest ambulance, selects the optimal hospital, generates navigation routes, and creates dynamic green corridors for ambulances in real-time.
+**Simulation only.** This application cannot contact emergency services. Use synthetic reports, test images and mock locations. The external image classifier and routing server are separate services.
 
----
+## Try the workflow
 
-## 🎯 Features
+1. Sign in at `/login` with **Operator ID** and `ADMIN-001`. Use the local seed password you chose during setup.
+2. Open the dispatch dashboard. A fresh seed creates five assignments across ambulance, fire and police units. Inspect the assigned unit and its status timeline.
+3. Open a second browser profile and sign in as `AMB-001` to compare the vehicle view with the admin overview. The seed also includes `HOSP-001`, `FB-001` and `PU-001`.
+4. Use the admin demo controls to simulate movement. Watch for updates on the map and stop the simulation when done.
 
-- ✅ **Automatic accident detection** via AI cameras or SOS triggers
-- ✅ **Intelligent dispatch** - nearest ambulance + best hospital selection
-- ✅ **Automatic route generation** using OSRM routing engine
-- ✅ **Real-time GPS tracking** with live location updates
-- ✅ **Dynamic green corridor** - traffic signals automatically turn green as ambulance approaches
-- ✅ **Concurrent-safe operations** - atomic reservations prevent double-booking
-- ✅ **Real-time updates** via Socket.IO for dashboards and control rooms
+## Architecture
 
----
-
-## 🏗️ Architecture
-
-### System Actors
-
-| Actor | Role |
-|-------|------|
-| **AI Camera / SOS Device** | Detects accidents and sends alerts to backend (backend-to-backend) |
-| **Backend** | Express + Prisma + Socket.IO - stores events, dispatches resources, emits real-time updates |
-| **Ambulance Device/App** | Sends periodic status + GPS updates from driver/vehicle |
-| **Traffic Signal System** | State updated in DB and broadcasted via Socket.IO |
-| **Dashboard/Control Room** | Frontend listening to Socket.IO events for real-time monitoring |
-
-### Tech Stack
-
-**Backend:**
-- Node.js + Express
-- Prisma ORM + PostgreSQL
-- Socket.IO (real-time communication)
-- OSRM (route generation)
-
----
-
-## 🔄 End-to-End Flow
-
-### 1️⃣ Accident Detected
-
-**Caller:** AI camera system or SOS trigger service  
-**Endpoint:** `POST /api/accidents`
-
-**Request Payload:**
-```json
-{
-  "latitude": 28.6139,
-  "longitude": 77.2090,
-  "severity": "HIGH",
-  "detectedBy": "CAMERA",
-  "confidence": 0.92,
-  "cameraId": "CAM_12"
-}
+```mermaid
+flowchart TD
+  A[Public SOS form] --> B[Express API]
+  C[Operator dashboard] -->|Authenticated requests| B
+  B -->|Accident and fire images| D[External classifier]
+  D -->|Validated result| E[Incident clustering]
+  B -->|Manual crime report| E
+  E --> F[Dispatch service]
+  F --> G[(PostgreSQL via Prisma)]
+  F --> H[OSRM or straight-line estimate]
+  F --> I[Socket.IO]
+  I -->|Live updates| C
 ```
 
-**Backend Actions:**
-1. Validates required fields (`latitude`, `longitude`, `severity`, `detectedBy`)
-2. Filters low-confidence detections (< 0.6) to prevent false positives
-3. Creates `Accident` record in database
-4. **Emits Socket.IO:** `"new_accident"` event with accident data
+| Component | Implementation |
+| --- | --- |
+| Dashboard | React, TypeScript, Zustand, Leaflet and Vite with lazy-loaded routes |
+| API | Express 5, JWT authentication, bcrypt, role and unit checks |
+| Storage | PostgreSQL, 15 Prisma migrations and a Pune demo seed |
+| Live updates | Authenticated Socket.IO connections with server-assigned unit rooms |
+| Incident handling | Nearby report grouping, unit assignment, reassignment and status history |
 
----
+## Local setup
 
-### 2️⃣ Automatic Dispatch Triggered
+Use Node.js 24, npm and Docker Compose. The Compose file runs only PostgreSQL and binds it to loopback. An existing disposable PostgreSQL database also works if you change `DATABASE_URL`.
 
-Immediately after accident creation, backend calls:
-```javascript
-autoDispatch(accident) // services/dispatchService.js
-```
-
-**Key Features:**
-- **Idempotent:** Checks if dispatch already exists for this `accidentId`
-- **Returns existing dispatch** if found (prevents duplicate/crash)
-
----
-
-### 3️⃣ Resource Assignment (Ambulance + Hospital + Route)
-
-#### 3.1 Select Nearest Available Ambulance
-
-1. Query all ambulances with `status = "AVAILABLE"`
-2. Calculate distance from accident to each ambulance using `distanceKm()`
-3. Select nearest ambulance
-4. **Atomic reservation:** Updates ambulance to `"BUSY"` only if still `AVAILABLE`
-5. Retries if ambulance was taken by concurrent request
-
-#### 3.2 Select Best Hospital
-
-Uses `selectBestHospital(accident)` algorithm:
-- Factors: **proximity** + **bed availability**
-- Scoring: `score = distance - (beds × 0.01)`
-- **Safe decrement:** Only decrements beds if `beds > 0` (prevents negatives)
-
-#### 3.3 Generate Navigation Route
-
-Calls `getRoute()` from routing service:
-- **From:** Ambulance current location
-- **To:** Selected hospital location
-- **Provider:** OSRM (public routing API)
-- **Fallback:** Straight-line distance if OSRM unavailable
-
-**Route Data:**
-```javascript
-{
-  provider: "OSRM",
-  distanceKm: 3.45,
-  durationSec: 420,
-  geometry: { type: "LineString", coordinates: [...] }
-}
-```
-
-#### 3.4 Create Dispatch Record
-
-Database transaction creates `Dispatch` with:
-- `accidentId` (unique)
-- `ambulanceId`
-- `hospitalId`
-- `routeProvider`, `routeDistanceKm`, `routeDurationSec`, `routeGeometry`
-- Timestamps
-
----
-
-### 4️⃣ Real-time Updates Broadcasted
-
-**Socket.IO Events Emitted:**
-
-| Event | Payload | Purpose |
-|-------|---------|---------|
-| `EMERGENCY_STARTED` | `{ accidentId, dispatchId, timestamp }` | Emergency initiated |
-| `AMBULANCE_ASSIGNED` | `{ accidentId, ambulanceId, hospitalId, route }` | Assignment complete with route |
-
-**Dashboard/Control Room Actions:**
-- Display assigned ambulance and hospital
-- Render route on map
-- Start listening for GPS updates
-
----
-
-### 5️⃣ Ambulance En-Route → Green Corridor Activation
-
-**Caller:** Ambulance device/driver app  
-**Endpoint:** `POST /api/ambulance-status`
-
-**Request (continuous GPS updates every 1-5 seconds):**
-```json
-{
-  "ambulanceId": "uuid",
-  "status": "EN_ROUTE",
-  "latitude": 28.6140,
-  "longitude": 77.2091
-}
-```
-
-**Backend Actions:**
-
-1. **Update Ambulance:**
-   - `status` → normalized to uppercase
-   - `latitude`, `longitude` → updated (only if provided)
-
-2. **Emit Real-time Events:**
-   ```javascript
-   AMBULANCE_STATUS_UPDATE: { ambulanceId, status }
-   AMBULANCE_LOCATION_UPDATE: { ambulanceId, latitude, longitude, status, timestamp }
-   ```
-
-3. **Activate Green Corridor:**
-   - Calls `activeGreenCorridor(ambulance)`
-   - Loads all traffic signals from database
-   - Calculates distance to each signal
-   - If within **activation radius (0.3 km)**:
-     - Updates signal state to `"GREEN"` (atomic, skips if already green)
-     - Emits `SIGNAL_GREEN` event: `{ junctionId, state: "GREEN" }`
-
-**Result:** Green corridor "moves" with ambulance as GPS updates continue
-
----
-
-### 6️⃣ Arrival & Completion
-
-**Caller:** Ambulance device/driver app  
-**Endpoint:** `POST /api/ambulance-status`
-
-**Request:**
-```json
-{
-  "ambulanceId": "uuid",
-  "status": "ARRIVED"
-}
-```
-
-**Backend Actions:**
-
-1. Update ambulance status to `"ARRIVED"`
-2. Emit `AMBULANCE_STATUS_UPDATE`
-3. **Reset all traffic signals:**
-   - Calls `resetSignals()`
-   - Sets all non-NORMAL signals back to `"NORMAL"`
-   - Emits `SIGNAL_RESET` event: `{ state: "NORMAL" }`
-
-**Response cycle complete.**
-
----
-
-## 📡 API Endpoints
-
-### Accident Management
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/accidents` | Create accident (triggers auto-dispatch) |
-
-### Ambulance Management
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/ambulances` | Register new ambulance |
-| `POST` | `/api/ambulance-status` | Update ambulance status + GPS (flow endpoint) |
-| `PUT` | `/api/ambulances/status` | Alternative status update endpoint |
-
-### Manual Dispatch
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/dispatch` | Manually create dispatch for accident |
-
----
-
-## 🔌 Socket.IO Events
-
-### Events Emitted by Backend
-
-| Event | When | Payload |
-|-------|------|---------|
-| `new_accident` | Accident detected | `{ id, latitude, longitude, severity, ... }` |
-| `EMERGENCY_STARTED` | Dispatch created | `{ accidentId, dispatchId, timestamp }` |
-| `AMBULANCE_ASSIGNED` | Resources assigned | `{ accidentId, ambulanceId, hospitalId, route }` |
-| `AMBULANCE_STATUS_UPDATE` | Status changed | `{ ambulanceId, status }` |
-| `AMBULANCE_LOCATION_UPDATE` | GPS update | `{ ambulanceId, latitude, longitude, status, timestamp }` |
-| `SIGNAL_GREEN` | Signal activated | `{ junctionId, state: "GREEN" }` |
-| `SIGNAL_RESET` | Signals reset | `{ state: "NORMAL" }` |
-
----
-
-## 🔐 Concurrency Safety
-
-### Atomic Operations
-- **Ambulance reservation:** Uses `updateMany` with condition `status = "AVAILABLE"`
-- **Hospital bed decrement:** Only decrements if `beds > 0`
-- **Idempotent dispatch:** Returns existing if `accidentId` already dispatched
-- **Retry logic:** Automatically retries on race conditions (max 3 attempts)
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+ (for native `fetch` support)
-- PostgreSQL database
-- npm/yarn
-
-### Installation
-
-```bash
-# Navigate to backend
+```sh
+git clone https://github.com/mohitgthb/EMERGE-AI.git
+cd EMERGE-AI
+docker compose up -d --wait
 cd backend
-
-# Install dependencies
-npm install
-
-# Configure environment
 cp .env.example .env
-# Edit .env with your database credentials
+```
 
-# Run Prisma migrations
-npx prisma migrate dev
+Set **JWT_SECRET** in `backend/.env` to a fresh random value of at least 32 characters. Generate one with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Set **SEED_PASSWORD** to a different local-only password of at least 12 characters. Reseeding resets demo operator passwords. Keep both values private.
 
-# Generate Prisma client
-npx prisma generate
-
-# Start server
+```sh
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run db:seed-pune
 npm start
 ```
 
-### Environment Variables
+In a second terminal, from the repository root, start the dashboard.
 
-```env
-DATABASE_URL="postgresql://user:password@localhost:5432/emerge_ai"
-PORT=5000
-OSRM_BASE_URL="http://router.project-osrm.org"
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
----
+Visit [localhost:8080](http://localhost:8080). The API listens on port 5000. Check [liveness](http://localhost:5000/health/live) and [database readiness](http://localhost:5000/health/ready). A different frontend origin must be in `FRONTEND_URLS`. Set `VITE_API_URL` and `VITE_SOCKET_URL` before building for a different API host.
 
-## 📊 Database Schema
+## Integration behavior
 
-### Core Models
-- **Accident** - accident events with location and metadata
-- **Ambulance** - ambulance fleet with status and location
-- **Hospital** - hospitals with bed availability
-- **Dispatch** - dispatch records linking accident → ambulance → hospital with route
-- **TrafficSignal** - traffic signal locations and states
+- **Image analysis** uses `POST /api/sos/verify` with multipart fields `emergencyImage`, `latitude`, `longitude` and `emergencyType`. The API checks coordinate ranges and JPEG, PNG or WebP signatures up to 5 MiB. Accident and fire reports call `POST /analyze` on `AI_API_URL` with field `file`. A valid response includes boolean `accident_detected` and `fire_detected` flags and numeric `confidence` from 0 to 1. Missing or malformed results return HTTP 503 without creating an incident. Crime reports follow a manual path.
+- **Routing** uses `OSRM_BASE_URL`. If routing fails, the service reports straight-line distance with no travel time or road geometry.
+- **Retries** apply only to GET requests after network errors or HTTP 502–504. A timed-out submission can have an unknown outcome. Check the dashboard before resubmitting.
+- **Access** requires operator credentials for incident lists, media and live events. Admin credentials are required for simulation controls and camera management.
 
----
+## Python inference service
 
-## 🎯 Key Features Checklist
+The FastAPI source is in `model/inference/api_server.py`. Trained weights are separate. The included image analyzer reports accidents and currently returns `fire_detected=false`. Use an additional fire-capable model before demonstrating fire recognition. The seeded dashboard works without inference.
 
-- ✅ Automatic dispatch after accident creation
-- ✅ Nearest ambulance selection + best hospital selection
-- ✅ Automatic route generation stored in dispatch + sent via Socket.IO
-- ✅ Real-time GPS tracking via Socket.IO
-- ✅ Automatic green corridor activation on EN_ROUTE GPS updates
-- ✅ Concurrent-safe resource reservation (no double-booking)
-- ✅ Idempotent operations (safe retries)
-- ✅ Reset on ARRIVED
+For server-to-server callbacks, set the same random **INFERENCE_KEY** (at least 32 characters, distinct from JWT_SECRET) in the API environment and the Python process environment. Set **BACKEND_URL** in the Python process to a trusted API origin reachable from that process. It defaults to `http://localhost:5000`. Use HTTPS outside local development. Restrict network access to the inference service. The service key only authorizes detection and density updates. Without it these routes require administrator authentication. Older local scripts that call protected API routes also need operator credentials.
 
----
+## Verification
 
-## 📝 License
+From the repository root, with dependencies installed and the Prisma client generated, run the following checks.
 
+```sh
+npm --prefix backend test
+npm --prefix frontend run typecheck
+npm --prefix frontend test
+npm --prefix frontend run build
+```
 
----
+The backend skips database integration tests by default. For the full suite, use a dedicated seeded test database. Run `INTEGRATION=1 npm test` from `backend` with `DATABASE_URL` and `SEED_PASSWORD` exported in the shell. The CI workflow uses a disposable PostgreSQL service.
 
-## 👥 Contributors
+## Deployment boundaries
 
+The demo assumes one API process, trusted operators and same-site frontend and API origins. Uploaded images live on local disk and rate limits are per process. Session tokens persist in browser storage. Some live events are shared across authenticated operators.
 
+Before using sensitive data, implement per-incident access controls and token revocation, validate and re-encode media, define retention and deletion policies, and protect storage and backups. A multi-instance deployment also needs shared rate limits, coordinated background jobs and a Socket.IO adapter. Validate external models, dispatch concurrency, recovery and operator procedures independently before considering operational use.

@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "emerge-ai-secret-key-change-in-production";
+const { JWT_SECRET } = require("../config/runtime");
 
 /**
  * Verify JWT token from Authorization header or cookie
@@ -73,7 +73,7 @@ exports.requireVehicleOwnership = (req, res, next) => {
   // Admins can update any vehicle
   if (req.operator.role === "ADMIN") return next();
 
-  const targetVehicleId = req.body.vehicleId || req.params.vehicleId;
+  const targetVehicleId = req.body?.vehicleId || req.params.vehicleId;
 
   if (!targetVehicleId) {
     return res.status(400).json({ message: "vehicleId is required" });

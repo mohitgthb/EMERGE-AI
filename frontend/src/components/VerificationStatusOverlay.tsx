@@ -51,7 +51,7 @@ export default function VerificationStatusOverlay({
             </div>
             <div>
               <h3 className="text-lg font-bold text-white">Analyzing…</h3>
-              <p className="text-sm text-white/60 mt-1">AI is verifying the emergency scene</p>
+              <p className="text-sm text-white/60 mt-1">Processing your test report</p>
             </div>
             <div className="flex justify-center gap-1">
               {[0, 1, 2].map((i) => (
@@ -96,11 +96,10 @@ export default function VerificationStatusOverlay({
               ) : (
                 <>
                   <h3 className="text-lg font-bold text-white">
-                    Emergency Confirmed — Help Dispatched
+                    Simulation report received
                   </h3>
                   <p className="text-sm text-white/60 mt-1">
-                    {result === 'FIRE' ? 'Fire' : result === 'CRIME' ? 'Crime' : 'Accident'} detected with{' '}
-                    {(confidence * 100).toFixed(0)}% confidence
+                    {result === 'CRIME' ? 'Manual report' : result + ' · ' + Math.round(confidence * 100) + '% confidence'}
                   </p>
                 </>
               )}
@@ -109,7 +108,7 @@ export default function VerificationStatusOverlay({
             {result !== 'NONE' && (
               <div className="flex items-center justify-center gap-2 text-xs text-status-success font-mono">
                 <span className="w-2 h-2 rounded-full bg-status-success animate-pulse" />
-                DISPATCH ACTIVE
+                SIMULATION
               </div>
             )}
 

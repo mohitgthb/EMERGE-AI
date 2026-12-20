@@ -117,7 +117,7 @@ export default function MapPage() {
     return null;
   }, [greenCorridorActive, greenCorridorVehicleId, ambulances, fireBrigades, policeUnits]);
 
-  if (loading && incidentMarkers.length === 0 && vehicleMarkers.length === 0) return <LoadingState label="Loading map data..." />;
+  if (loading && incidentMarkers.length === 0 && vehicleMarkers.length === 0) return <LoadingState message="Loading map data..." />;
   if (!connected && incidentMarkers.length === 0 && vehicleMarkers.length === 0 && !loading) return <BackendUnavailable />;
 
   return (

@@ -200,7 +200,8 @@ export default function SOSPage() {
     } catch (err: any) {
       console.error('SOS verification failed:', err);
       setVerifyPhase('result');
-      setVerifyResult('NONE');
+      setStep('idle');
+      setLocationError('Unable to confirm the report. Check the analysis service and connection.');
       setConfidence(0);
     }
   }, [capturedBlob, userLocation, fetchSOSEvents, fetchDispatches]);
@@ -310,7 +311,7 @@ export default function SOSPage() {
   }
 
   // ─── Main SOS Page (idle) ──────────────────────────────────────────
-  if (loading && sosEvents.length === 0) return <LoadingState label="Loading SOS events..." />;
+  if (loading && sosEvents.length === 0) return <LoadingState message="Loading SOS events..." />;
   if (!connected && sosEvents.length === 0 && !loading) return <BackendUnavailable />;
 
   return (
@@ -391,7 +392,7 @@ export default function SOSPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 space-y-2">
           {filtered.length === 0 ? (
-            <EmptyState title="No SOS events" description={`No ${statusFilter === 'all' ? '' : statusFilter.toLowerCase()} SOS events found.`} />
+            <EmptyState message="No SOS events" description={`No ${statusFilter === 'all' ? '' : statusFilter.toLowerCase()} SOS events found.`} />
           ) : (
             filtered.map((sos) => (
               <button

@@ -28,9 +28,9 @@ function operatorRoleToUserRole(role: string): Exclude<UserRole, 'public'> {
 
 function useEffectiveRole(): UserRole {
   const { isAuthenticated, operator } = useAuthStore();
-  const storeRole = useRoleStore((s) => s.currentRole);
+
   if (isAuthenticated && operator) return operatorRoleToUserRole(operator.role);
-  return storeRole;
+  return 'public';
 }
 
 function useNavItems(role: Exclude<UserRole, 'public'>): NavItem[] {

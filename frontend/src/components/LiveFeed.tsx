@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 import type { LiveEvent } from '@/types';
 
 const iconMap: Record<LiveEvent['type'], typeof AlertTriangle> = {
+  fire: AlertTriangle,
+  vehicle_update: Truck,
   sos: AlertTriangle,
   dispatch: Truck,
   unit_update: Radio,

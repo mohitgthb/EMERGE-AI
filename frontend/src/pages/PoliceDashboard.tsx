@@ -73,7 +73,7 @@ export default function PoliceDashboard() {
 
   const selected = allSOS.find((s) => s.id === selectedId) || allSOS[0];
 
-  if (loading && policeUnits.length === 0) return <LoadingState label="Loading police data..." />;
+  if (loading && policeUnits.length === 0) return <LoadingState message="Loading police data..." />;
   if (!connected && policeUnits.length === 0 && !loading) return <BackendUnavailable />;
 
   const myUnit = myVehicleId ? policeUnits.find((p) => p.id === myVehicleId) : undefined;
@@ -86,7 +86,7 @@ export default function PoliceDashboard() {
     })),
     ...policeUnits.map((p) => ({
       id: p.id, lat: p.latitude, lng: p.longitude,
-      label: p.vehicleNo, color: '#a855f7', icon: '??',
+      label: p.vehicleNo, color: '#a855f7', icon: '🚓',
     })),
   ];
 
@@ -102,7 +102,7 @@ export default function PoliceDashboard() {
     return (
       <div className="space-y-6">
         <PoliceHeader operator={operator} vehicleNo={myUnit?.vehicleNo} count={0} />
-        <EmptyState title="No incidents" description="No police-relevant incidents at this time." />
+        <EmptyState message="No incidents" description="No police-relevant incidents at this time." />
       </div>
     );
   }
@@ -135,7 +135,7 @@ export default function PoliceDashboard() {
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-foreground mb-3">SOS Events</h3>
           {allSOS.length === 0 ? (
-            <EmptyState title="No events" description="No SOS events." />
+            <EmptyState message="No events" description="No SOS events." />
           ) : (
             allSOS.map((s) => (
               <button
@@ -154,7 +154,7 @@ export default function PoliceDashboard() {
                   </div>
                 </div>
                 <p className="text-sm text-foreground/80 truncate">
-                  {s.status} � SOS #{s.sosCount}
+                  {s.status} · SOS #{s.sosCount}
                 </p>
                 <div className="flex items-center gap-2 mt-2 text-[11px] text-muted-foreground">
                   <MapPin className="w-3 h-3" />{s.latitude.toFixed(4)}, {s.longitude.toFixed(4)}

@@ -205,7 +205,7 @@ exports.triggerCrash = async (req, res) => {
     });
   } catch (err) {
     console.error("[VehicleCrash] Error:", err);
-    res.status(500).json({ message: "Failed to process crash alert", error: err.message });
+    res.status(500).json({ message: "Failed to process crash alert" });
   }
 };
 
@@ -254,7 +254,7 @@ exports.cancelCrash = async (req, res) => {
     res.json({ message: "Crash alert cancelled", crashId: id });
   } catch (err) {
     console.error("[VehicleCrash] Cancel error:", err);
-    res.status(500).json({ message: "Failed to cancel crash alert", error: err.message });
+    res.status(500).json({ message: "Failed to cancel crash alert" });
   }
 };
 
@@ -271,7 +271,7 @@ exports.listCrashes = async (req, res) => {
     });
     res.json(crashes);
   } catch (err) {
-    res.status(500).json({ message: "Failed to fetch crash reports", error: err.message });
+    res.status(500).json({ message: "Failed to fetch crash reports" });
   }
 };
 
@@ -288,6 +288,6 @@ exports.getCrash = async (req, res) => {
     if (!crash) return res.status(404).json({ message: "Not found" });
     res.json(crash);
   } catch (err) {
-    res.status(500).json({ message: "Failed to fetch crash report", error: err.message });
+    res.status(500).json({ message: "Failed to fetch crash report" });
   }
 };

@@ -8,7 +8,7 @@ const LOW_CONFIDENCE_THRESHOLD = 0.5;
 
 exports.handleDetection = async (req, res) => {
   console.log("\n🔔 Received AI detection callback");
-  console.log("   Request body:", JSON.stringify(req.body, null, 2));
+
 
   const {
     accident_detected,
@@ -161,6 +161,6 @@ exports.handleDetection = async (req, res) => {
   } catch (err) {
     console.error("❌ Error processing emergency:", err.message);
     console.error(err.stack);
-    res.status(500).json({ message: "Internal error", error: err.message });
+    res.status(500).json({ message: "Internal error" });
   }
 };

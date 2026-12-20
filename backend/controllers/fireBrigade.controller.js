@@ -13,7 +13,7 @@ exports.listFireBrigades = async (req, res) => {
     res.json(fireBrigades);
   } catch (error) {
     console.error("Error listing fire brigades:", error);
-    res.status(500).json({ message: "Failed to fetch fire brigades", error: error.message });
+    res.status(500).json({ message: "Failed to fetch fire brigades" });
   }
 };
 
@@ -28,7 +28,7 @@ exports.createFireBrigade = async (req, res) => {
     res.status(201).json(fireBrigade);
   } catch (error) {
     console.error("Error creating fire brigade:", error);
-    res.status(500).json({ message: "Failed to create fire brigade", error: error.message });
+    res.status(500).json({ message: "Failed to create fire brigade" });
   }
 };
 
@@ -53,6 +53,6 @@ exports.updateFireBrigadeStatus = async (req, res) => {
     res.json(fireBrigade);
   } catch (error) {
     console.error("Error updating fire brigade status:", error);
-    res.status(500).json({ message: "Failed to update status", error: error.message });
+    res.status(500).json({ message: "Failed to update status" });
   }
 };
