@@ -44,7 +44,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-export function LoadingState({ message = 'Loading...' }: { message?: string }) {
+export function LoadingState({ label, message = label ?? 'Loading...' }: { label?:string; message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center p-12 text-center">
       <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
@@ -55,10 +55,10 @@ export function LoadingState({ message = 'Loading...' }: { message?: string }) {
 
 export function EmptyState({
   icon: Icon = AlertTriangle,
-  message = 'No data available',
+  title, message = title ?? 'No data available',
   description,
 }: {
-  icon?: React.ComponentType<{ className?: string }>;
+  title?:string; icon?: React.ComponentType<{ className?: string }>;
   message?: string;
   description?: string;
 }) {

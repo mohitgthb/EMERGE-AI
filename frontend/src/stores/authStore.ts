@@ -12,7 +12,7 @@ interface AuthState {
   error: string | null;
 
   login: (operatorId: string, password: string) => Promise<boolean>;
-  loginWithVehicle: (vehicleNo: string, password: string) => Promise<boolean>;
+  loginWithVehicle: (vehicleNo: string, password: string, role?: string) => Promise<boolean>;
   loginWithHospital: (hospitalName: string, password: string) => Promise<boolean>;
   logout: () => void;
   switchAccount: () => void;
@@ -59,10 +59,10 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      loginWithVehicle: async (vehicleNo: string, password: string) => {
+      loginWithVehicle: async (vehicleNo: string, password: string, role?: string) => {
         set({ loading: true, error: null });
         try {
-          const result = await authApi.vehicleLogin(vehicleNo, password);
+          const result = await authApi.vehicleLogin(vehicleNo, password, role);
           localStorage.setItem('emerge-ai-token', result.token);
           set({
             token: result.token,

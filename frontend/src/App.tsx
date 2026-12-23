@@ -1,3 +1,5 @@
+import ResponseBoard from './pages/ResponseBoard';
+import { getSocket, disconnectSocket } from './services/socket';
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -9,17 +11,12 @@ import { useInactivityTimeout } from "@/hooks/useInactivityTimeout";
 import AppLayout from "@/components/AppLayout";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GlobalAlertProvider } from "@/components/GlobalAlertProvider";
-import { useRoleStore } from "@/stores/roleStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useEmergencyStore } from "@/stores/emergencyStore";import { useDemoStore } from '@/stores/demoStore';import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import MapPage from "./pages/MapPage";
 import SOSPage from "./pages/SOSPage";
 import DispatchPage from "./pages/DispatchPage";
-import AmbulanceDashboard from "./pages/AmbulanceDashboard";
-import HospitalDashboard from "./pages/HospitalDashboard";
-import FireBrigadeDashboard from "./pages/FireBrigadeDashboard";
-import PoliceDashboard from "./pages/PoliceDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import DemoPage from "./pages/DemoPage";
 import VehicleCrashPage from "./pages/VehicleCrashPage";
@@ -39,59 +36,43 @@ function AppInit() {
   const initSocket = useEmergencyStore((s) => s.initSocket);
   const fetchAll = useEmergencyStore((s) => s.fetchAll);
   const checkAuth = useAuthStore((s) => s.checkAuth);
-  const joinVehicleRoom = useAuthStore((s) => s.joinVehicleRoom);
   const initDemoSocket = useDemoStore((s) => s.initDemoSocket);
   const fetchDemoStatus = useDemoStore((s) => s.fetchStatus);
 
   // Auto-logout on 30 min inactivity
   useInactivityTimeout();
 
+  const operator = useAuthStore(s=>s.operator);
+  useEffect(() => { void checkAuth(); }, [checkAuth]);
   useEffect(() => {
-    initSocket();
-    // Authenticate first so fetchAll sends the JWT token,
-    // allowing the backend to scope dispatches by vehicleId
-    checkAuth().then(() => {
-      joinVehicleRoom();
-      fetchAll();
-      // Initialize demo simulation socket listeners and sync status
-      initDemoSocket();
-      fetchDemoStatus();
-    });
-  }, [initSocket, fetchAll, checkAuth, joinVehicleRoom, initDemoSocket, fetchDemoStatus]);
+    if (!operator) { queryClient.clear(); return; }
+    const socket = getSocket();
+    function sync() {
+      if (operator?.role === 'ADMIN') {
+        fetchAll();
+        fetchDemoStatus();
+      }
+    }
+    if (operator.role === 'ADMIN') { initSocket(); initDemoSocket(); }
+    socket.on('connect',sync).on('response:sync',sync);
+    if (socket.connected) sync();
+    else socket.connect();
+    return () => { socket.off('connect',sync).off('response:sync',sync); disconnectSocket(); };
+  }, [operator,fetchAll,fetchDemoStatus,initSocket,initDemoSocket]);
 
   return null;
 }
 
-/**
- * Determines which dashboard to show based on:
- * 1. If an operator is logged in → show their role-specific dashboard
- * 2. Otherwise fall back to the role-store (legacy role picker)
- */
-function RoleDashboard() {
+export function RoleDashboard() {
   const { isAuthenticated, operator } = useAuthStore();
-  const role = useRoleStore((s) => s.currentRole);
+  if (!isAuthenticated || !operator) return <Navigate to="/login" replace />;
+  if (operator.role === 'ADMIN') return <><ResponseBoard /><AdminDashboard /></>;
+  return <ResponseBoard />;
+}
 
-  // If operator is logged in, use their role
-  if (isAuthenticated && operator) {
-    switch (operator.role) {
-      case 'AMBULANCE': return <AmbulanceDashboard />;
-      case 'HOSPITAL': return <HospitalDashboard />;
-      case 'FIRE_BRIGADE': return <FireBrigadeDashboard />;
-      case 'POLICE': return <PoliceDashboard />;
-      case 'ADMIN': return <AdminDashboard />;
-      default: return <AmbulanceDashboard />;
-    }
-  }
-
-  // Fallback to role store selection
-  switch (role) {
-    case 'ambulance': return <AmbulanceDashboard />;
-    case 'hospital': return <HospitalDashboard />;
-    case 'fire_brigade': return <FireBrigadeDashboard />;
-    case 'police': return <PoliceDashboard />;
-    case 'admin': return <AdminDashboard />;
-    default: return <AdminDashboard />;
-  }
+export function AdminOnly({children}: {children: React.ReactNode}) {
+  const {operator,isAuthenticated}=useAuthStore();
+  return isAuthenticated && operator?.role==='ADMIN' ? children : <Navigate to="/dashboard" replace />;
 }
 
 const App = () => (
@@ -107,13 +88,14 @@ const App = () => (
           <AppLayout>
             <Routes>
               <Route path="/" element={<LandingPageWrapper />} />
+              <Route path="/admin/login" element={<LoginGuard />} />
               <Route path="/login" element={<LoginGuard />} />
               <Route path="/dashboard" element={<RoleDashboard />} />
-              <Route path="/map" element={<MapPage />} />
-              <Route path="/sos" element={<SOSPage />} />
-              <Route path="/dispatch" element={<DispatchPage />} />
-              <Route path="/demo" element={<DemoPage />} />
-              <Route path="/vehicle-crash" element={<VehicleCrashPage />} />
+              <Route path="/map" element={<AdminOnly><MapPage /></AdminOnly>} />
+              <Route path="/sos" element={<AdminOnly><SOSPage /></AdminOnly>} />
+              <Route path="/dispatch" element={<AdminOnly><DispatchPage /></AdminOnly>} />
+              <Route path="/demo" element={<AdminOnly><DemoPage /></AdminOnly>} />
+              <Route path="/vehicle-crash" element={<AdminOnly><VehicleCrashPage /></AdminOnly>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>
@@ -126,15 +108,11 @@ const App = () => (
 );
 
 function LandingPageWrapper() {
-  const role = useRoleStore((s) => s.currentRole);
-  if (role !== 'public') {
-    return <RoleDashboard />;
-  }
   return <LandingPage />;
 }
 
 /** Redirect to dashboard if already logged in, otherwise show login */
-function LoginGuard() {
+export function LoginGuard() {
   const { isAuthenticated } = useAuthStore();
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;

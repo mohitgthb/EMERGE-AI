@@ -1,34 +1,25 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 const express = require("express");
 const cors = require("cors");
-const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
+const { origins } = require("./config/runtime");
+const { authenticate, requireRole } = require("./middleware/auth");
 const socket = require("./socket");
-const http = require("http");
-
+const http = require("node:http");
+const path = require("node:path");
 const app = express();
-
-app.use(cors({
-    origin: ["http://localhost:5173", "http://localhost:5000", "http://localhost:8000", "http://localhost:8080", "http://127.0.0.1:5000", "http://127.0.0.1:8080", "null"],
-    credentials: true,
-    optionsSuccessStatus: 200,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
-
-app.use(express.json());
-app.use(cookieParser());
-
+app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
 app.use((req, res, next) => {
-    const timestamp = new Date().toISOString();
-    console.log(`\n[${timestamp}] ${req.method} ${req.path}`);
-    if (req.method === 'POST' && req.path.includes('/ai')) {
-        console.log("Request Body:", JSON.stringify(req.body, null, 2));
-    }
-    next();
+  res.set("Cache-Control", "no-store");
+  if (req.headers.origin && !origins.includes(req.headers.origin)) {
+    return res.status(403).json({ message: "Origin denied" });
+  }
+  next();
 });
-
-app.use(express.static(__dirname));
-
+app.use(cors({ origin: origins, credentials: true }));
+app.use(express.json({ limit: "100kb" }));
+app.use(require("cookie-parser")());
 const prisma = require("./config/db");
 const accidentRoutes = require("./routes/accident.routes");
 const dispatchRoutes = require("./routes/dispatch.routes");
@@ -54,51 +45,53 @@ const { startPeriodicRecalc } = require("./services/predictiveReadinessService")
 const server = http.createServer(app);
 socket.init(server);
 
-app.get("/", (req, res) => {
-    res.send(`
-        <html>
-            <head>
-                <title>EMERGE-AI Backend</title>
-                <style>
-                    body { font-family: Arial; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-                    .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; }
-                    h1 { color: #667eea; margin-bottom: 20px; }
-                    a { display: inline-block; margin: 10px; padding: 15px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; }
-                    a:hover { background: #764ba2; }
-                    .status { color: #28a745; font-weight: 600; }
-                </style>
-            </head>
-            <body>
-                <div class="container">
-                    <h1>🚑 EMERGE-AI Backend</h1>
-                    <p class="status">✅ Server Running</p>
-                    <a href="/test-system.html">🧪 Open Test Dashboard</a>
-                    <a href="/api/accidents" style="background: #6c757d;">📡 API Docs</a>
-                </div>
-            </body>
-        </html>
-    `);
+async function ping() {
+  await prisma.$queryRaw`SELECT 1`;
+}
+app.get("/health/live", (_, res) => res.json({ status: "ok" }));
+app.get("/health/ready", async (_, res) => {
+  try {
+    await ping();
+    res.json({ status: "ready" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
 });
 
-async function checkDB() {
-  try {
-    await prisma.$connect();
-    console.log("✅ Database connected successfully");
-  } catch (err) {
-    console.error("❌ Database connection failed", err);
-  }
+function limit(max) {
+  return rateLimit({ windowMs: 60000, limit: max, standardHeaders: true, legacyHeaders: false,
+    message: { message: "Too many requests. Please try again later." } });
 }
-
-checkDB();
-
+app.use(["/api/auth/login", "/api/auth/hospital-login", "/api/auth/vehicle-login"], limit(10));
 app.use("/api/auth", authRoutes);
+app.post(["/api/sos", "/api/sos/verify"], limit(12));
+const responses = require("./routes/response");
+app.post(["/api/sos","/api/sos/verify"], require("./middleware/upload"), responses.report);
+app.use("/api/sos", authenticate, requireRole("ADMIN"), sosRoutes);
+app.use("/api", authenticate);
+app.use("/api/responses", responses.router);
+app.use("/uploads", authenticate, requireRole("ADMIN"), express.static(path.join(__dirname, "uploads")));
+const admin = requireRole("ADMIN");
+app.use("/api", admin);
+app.use(["/api/demo", "/api/cameras", "/api/ai", "/api/video-detection"], admin);
+app.post(["/api/ambulances", "/api/hospitals", "/api/police", "/api/fire-brigades", "/api/signals", "/api/predictive/density"], admin);
+function ownUnit(role, id) {
+  return (req, res, next) => {
+    const op = req.operator;
+    if (op.role === "ADMIN" || (op.role === role && op.vehicleId && op.vehicleId === id(req))) return next();
+    return res.status(403).json({ message: "Unit assignment required" });
+  };
+}
+app.use(["/api/ambulance-status", "/api/ambulances/status"], ownUnit("AMBULANCE", req => req.body?.ambulanceId));
+app.put("/api/fire-brigades/:id/status", ownUnit("FIRE_BRIGADE", req => req.params.id));
+app.put("/api/police/:id/status", ownUnit("POLICE", req => req.params.id));
 app.use("/api/accidents", accidentRoutes);
 app.use("/api/dispatch", dispatchRoutes);
 app.use("/api/ambulances", ambulanceRoutes);
 app.use("/api/ambulance-status", ambulanceStatusRoutes);
 app.use("/api/hospitals", hospitalRoutes);
 app.use("/api/signals", signalRoutes);
-app.use("/api/sos", sosRoutes);
+
 app.use("/api/video-detection", videoDetectionRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/cameras", cameraRoutes);
@@ -110,11 +103,37 @@ app.use("/api/emergency-queue", emergencyQueueRoutes);
 app.use("/api/demo", demoRoutes);
 app.use("/api/predictive", predictiveRoutes);
 app.use("/api/vehicle", vehicleCrashRoutes);
-app.use("/uploads", express.static("uploads"));
 
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-    console.log(`server running on the port ${PORT}`);
-    // Start predictive readiness periodic recalculation
-    startPeriodicRecalc();
+app.use((_req, res) => res.status(404).json({ message: "Not found" }));
+app.use((err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.code === "LIMIT_FILE_SIZE" ? 413 :
+    err.name === "MulterError" ? 400 : err.status || 500;
+  res.status(status).json({ message: status >= 500 ? "Internal error" : "Invalid request" });
 });
+
+async function start() {
+  await ping();
+  setInterval(require("./services/response").drain, 30000).unref();
+  server.listen(process.env.PORT || 5000, () => {
+    console.log("EMERGE-AI API listening", server.address().port);
+    startPeriodicRecalc();
+  });
+}
+function shutdown() {
+  require("./services/predictiveReadinessService").stopPeriodicRecalc();
+  setTimeout(() => process.exit(1), 10000).unref();
+  socket.getIO().close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+}
+if (require.main === module) {
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
+  start().catch(() => {
+    console.error("Database startup check failed");
+    process.exit(1);
+  });
+}
+module.exports = server;

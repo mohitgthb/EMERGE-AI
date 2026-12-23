@@ -16,6 +16,9 @@ export default function MapPage() {
     loading, connected,
   } = useEmergencyStore();
 
+  const [service,setService]=useState('');
+  const [incident,setIncident]=useState('');
+  const [status,setStatus]=useState('');
   const [showRoutes, setShowRoutes] = useState(true);
 
   // Build incident markers
@@ -162,10 +165,24 @@ export default function MapPage() {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-3 mb-3">
+        <select className="bg-card border rounded p-2" aria-label="Incident type" value={incident} onChange={e=>setIncident(e.target.value)}>
+          <option value="">All incidents</option>
+          {[...new Set(incidentMarkers.map(x=>x.type))].map(v=><option key={v}>{v}</option>)}
+        </select>
+        <select className="bg-card border rounded p-2" aria-label="Vehicle type" value={service} onChange={e=>setService(e.target.value)}>
+          <option value="">All vehicle types</option>
+          {[...new Set(vehicleMarkers.map(x=>x.type))].map(v=><option key={v}>{v}</option>)}
+        </select>
+        <select className="bg-card border rounded p-2" aria-label="Response status" value={status} onChange={e=>setStatus(e.target.value)}>
+          <option value="">All unit statuses</option>
+          {[...new Set(vehicleMarkers.map(x=>x.status))].map(v=><option key={v}>{v}</option>)}
+        </select>
+      </div>
       <RouteMapLayer
         routes={routeSegments}
-        vehicles={vehicleMarkers}
-        incidents={incidentMarkers}
+        vehicles={vehicleMarkers.filter(v=>(!service||service===v.type)&&(!status||status===v.status))}
+        incidents={incidentMarkers.filter(i=>!incident||i.type===incident)}
         hospitals={hospitalMarkers}
         greenCorridorSignals={greenCorridorSignals}
         greenCorridorActive={greenCorridorActive}

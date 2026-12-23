@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL?.replace(/\/$/, '') || 'http://localhost:5000';
 
 let socket: Socket | null = null;
 
@@ -13,7 +13,8 @@ export function getSocket(): Socket {
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 10000,
-      autoConnect: true,
+      autoConnect: !!localStorage.getItem('emerge-ai-token'),
+      auth: cb => cb({token:localStorage.getItem('emerge-ai-token')}),
     });
 
     socket.on('connect', () => {
@@ -34,7 +35,7 @@ export function getSocket(): Socket {
 export function disconnectSocket(): void {
   if (socket) {
     socket.disconnect();
-    socket = null;
+    // Preserve listeners for the next login.
   }
 }
 

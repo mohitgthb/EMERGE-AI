@@ -9,6 +9,7 @@ interface SOSCameraModalProps {
 }
 
 export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraModalProps) {
+  const generation = useRef(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -19,6 +20,7 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
 
   const startCamera = useCallback(async (facing: 'environment' | 'user') => {
+    const request = ++generation.current;
     setCameraError(null);
     setCameraReady(false);
 
@@ -38,16 +40,21 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
         audio: false,
       });
 
+      if (generation.current !== request) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.onloadedmetadata = () => {
-          videoRef.current?.play();
+        videoRef.current.onloadeddata = () => {
+          if (generation.current !== request) return;
           setCameraReady(true);
         };
       }
     } catch (err: any) {
+      if (generation.current !== request) return;
       console.error('Camera access error:', err);
       if (err.name === 'NotAllowedError') {
         setCameraError('Camera permission denied. You can upload a photo instead.');
@@ -65,6 +72,7 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
     }
 
     return () => {
+      generation.current++;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -87,6 +95,8 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
 
     canvas.toBlob(
       (blob) => {
+        if (streamRef.current?.getTracks().some(track => track.readyState === 'ended') || !streamRef.current) return;
+        if (!blob) { setCameraError('Photo capture failed. Upload a photo instead.'); return; }
         if (blob) {
           // Stop camera after capture
           if (streamRef.current) {
@@ -123,11 +133,11 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center">
+    <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center">
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 z-10">
         <h2 className="text-sm font-bold text-white/90 tracking-wider">CAPTURE EMERGENCY</h2>
-        <button onClick={handleClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+        <button aria-label="Close camera" onClick={handleClose} className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
           <X className="w-5 h-5 text-white" />
         </button>
       </div>
@@ -146,13 +156,12 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
               className="border-white/20 text-white hover:bg-white/10"
             >
               <Upload className="w-4 h-4 mr-2" />
-              Upload Photo
+              Upload from gallery
             </Button>
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
-              capture="environment"
+              accept="image/jpeg,image/png,image/webp"
               className="hidden"
               onChange={handleFileUpload}
             />
@@ -190,7 +199,7 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
 
           {/* Capture button */}
           <button
-            onClick={handleCapture}
+            aria-label="Capture photo" onClick={handleCapture}
             disabled={!cameraReady}
             className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center
                        bg-status-critical hover:bg-status-critical/90 active:scale-95
@@ -210,8 +219,7 @@ export default function SOSCameraModal({ open, onCapture, onClose }: SOSCameraMo
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
-            capture="environment"
+            accept="image/jpeg,image/png,image/webp"
             className="hidden"
             onChange={handleFileUpload}
           />

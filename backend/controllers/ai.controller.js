@@ -161,6 +161,6 @@ exports.handleDetection = async (req, res) => {
   } catch (err) {
     console.error("❌ Error processing emergency:", err.message);
     console.error(err.stack);
-    res.status(500).json({ message: "Internal error", error: err.message });
+    res.status(500).json({ message: "Internal error" });
   }
 };

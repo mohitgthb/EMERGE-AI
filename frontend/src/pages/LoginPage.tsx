@@ -6,10 +6,16 @@ import { Shield, Eye, EyeOff, AlertCircle, Truck, Flame, Siren, ArrowLeftRight }
 type LoginMode = 'vehicle' | 'operator';
 
 export default function LoginPage() {
-  const { login, loginWithVehicle, loading, error } = useAuthStore();
+  const { login, loginWithHospital, loginWithVehicle, loading, error } = useAuthStore();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState<LoginMode>('vehicle');
+  const mode: LoginMode = location.pathname === '/admin/login' ? 'operator' : 'vehicle';
+  const [role,setRole] = useState(() => {
+    const requested = new URLSearchParams(location.search).get('role');
+    return mode === 'vehicle' && requested && ['AMBULANCE','FIRE_BRIGADE','POLICE','HOSPITAL'].includes(requested)
+      ? requested : 'AMBULANCE';
+  });
+  const hospital = role === 'HOSPITAL';
   const [vehicleNo, setVehicleNo] = useState('');
   const [operatorId, setOperatorId] = useState('');
   const [password, setPassword] = useState('');
@@ -19,20 +25,13 @@ export default function LoginPage() {
     e.preventDefault();
     let success: boolean;
     if (mode === 'vehicle') {
-      success = await loginWithVehicle(vehicleNo.trim(), password);
+      success = hospital ? await loginWithHospital(vehicleNo.trim(), password) : await loginWithVehicle(vehicleNo.trim(), password, role);
     } else {
       success = await login(operatorId.trim(), password);
     }
     if (success) {
       navigate('/dashboard');
     }
-  };
-
-  const toggleMode = () => {
-    setMode((prev) => (prev === 'vehicle' ? 'operator' : 'vehicle'));
-    setVehicleNo('');
-    setOperatorId('');
-    setPassword('');
   };
 
   const isDisabled =
@@ -50,24 +49,8 @@ export default function LoginPage() {
           </div>
           <h1 className="text-2xl font-bold text-foreground">EMERGE-AI</h1>
           <p className="text-sm text-muted-foreground mt-1 font-mono">
-            {mode === 'vehicle' ? 'VEHICLE LOGIN' : 'OPERATOR LOGIN'}
+            {mode === 'vehicle' ? 'RESPONSE TEAM LOGIN' : 'ADMIN LOGIN'}
           </p>
-        </div>
-
-        {/* Role indicators */}
-        <div className="flex justify-center gap-6 mb-6">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Truck className="w-4 h-4 text-blue-500" />
-            <span>Ambulance</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Flame className="w-4 h-4 text-orange-500" />
-            <span>Fire</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Siren className="w-4 h-4 text-red-500" />
-            <span>Police</span>
-          </div>
         </div>
 
         {/* Login form */}
@@ -81,15 +64,22 @@ export default function LoginPage() {
 
           {mode === 'vehicle' ? (
             <div>
-              <label htmlFor="vehicleNo" className="block text-xs font-semibold text-foreground mb-1.5 uppercase tracking-wider">
-                Vehicle ID
+              <label className="block mb-4 text-sm">Operator type
+                <select className="w-full mt-2 rounded-lg border bg-background p-3" value={role}
+                  onChange={e=>{setRole(e.target.value);setVehicleNo('');setPassword('')}}>
+                  <option value="AMBULANCE">Ambulance</option><option value="FIRE_BRIGADE">Fire Brigade</option>
+                  <option value="POLICE">Police</option><option value="HOSPITAL">Hospital</option>
+                </select>
+              </label>
+              <label htmlFor="vehicleNo"  className="block text-xs font-semibold text-foreground mb-1.5 uppercase tracking-wider">
+                {hospital ? "Hospital name" : "Vehicle registration"}
               </label>
               <input
                 id="vehicleNo"
                 type="text"
                 value={vehicleNo}
                 onChange={(e) => setVehicleNo(e.target.value)}
-                placeholder="e.g. MH-12-AMB-001"
+                placeholder={hospital ? "Hospital name" : "Vehicle number"}
                 required
                 autoFocus
                 autoComplete="username"
@@ -163,16 +153,7 @@ export default function LoginPage() {
             )}
           </button>
 
-          {/* Mode toggle */}
-          <button
-            type="button"
-            onClick={toggleMode}
-            className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            {mode === 'vehicle' ? 'Login with Operator ID instead' : 'Login with Vehicle ID instead'}
-          </button>
-
+          <a href="/" className="block text-center text-sm text-primary">Return home</a>
           <p className="text-center text-[11px] text-muted-foreground">
             Credentials are assigned by the system administrator.
           </p>

@@ -29,7 +29,7 @@ import type {
 } from '@/types';
 
 // ─── Axios Instance ──────────────────────────────────────────────────────────
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
 
 const api: AxiosInstance = axios.create({
   baseURL: `${API_URL}/api`,
@@ -43,7 +43,7 @@ api.interceptors.response.use(
   (res) => res,
   async (error: AxiosError) => {
     const config = error.config as any;
-    if (!config || config._retryCount >= 2) return Promise.reject(error);
+    if (config?.method !== "get" || (error.response && error.response.status < 500) || !config || config._retryCount >= 2) return Promise.reject(error);
     config._retryCount = (config._retryCount || 0) + 1;
     await new Promise((r) => setTimeout(r, 1000 * config._retryCount));
     return api(config);
@@ -62,8 +62,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
+    // A guest request or a late response from a previous session cannot expire the current one.
+    const token = localStorage.getItem('emerge-ai-token');
     if (
       error.response?.status === 401 &&
+      token &&
+      error.config?.headers?.Authorization === `Bearer ${token}` &&
       !error.config?.url?.includes('/auth/login') &&
       !error.config?.url?.includes('/auth/vehicle-login') &&
       !error.config?.url?.includes('/auth/hospital-login') &&
@@ -73,7 +77,7 @@ api.interceptors.response.use(
       localStorage.removeItem('emerge-ai-token');
       localStorage.removeItem('emerge-ai-auth');
       localStorage.removeItem('emerge-ai-last-activity');
-      window.location.href = '/login';
+      if (!/^\/login\/?$/i.test(window.location.pathname)) window.location.replace('/login');
     }
     return Promise.reject(error);
   }
@@ -235,9 +239,9 @@ export const signalApi = {
 // ─── Auth ────────────────────────────────────────────────────────────────────
 export const authApi = {
   login: (operatorId: string, password: string) =>
-    api.post<LoginResponse>('/auth/login', { operatorId, password }).then((r) => r.data),
-  vehicleLogin: (vehicleNo: string, password: string) =>
-    api.post<LoginResponse>('/auth/vehicle-login', { vehicleNo, password }).then((r) => r.data),
+    api.post<LoginResponse>('/auth/login', { operatorId, password, admin: location.pathname === '/admin/login' }).then((r) => r.data),
+  vehicleLogin: (vehicleNo: string, password: string, role?: string) =>
+    api.post<LoginResponse>('/auth/vehicle-login', { vehicleNo, password, role }).then((r) => r.data),
   hospitalLogin: (hospitalName: string, password: string) =>
     api.post<LoginResponse>('/auth/hospital-login', { hospitalName, password }).then((r) => r.data),
   me: () => api.get<{ operator: Operator }>('/auth/me').then((r) => r.data),

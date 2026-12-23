@@ -23,6 +23,9 @@ model User {
 }
 
 model SOSEvent {
+  responseManaged Boolean @default(false)
+  confidence Float?
+  @@index([responseManaged, status, createdAt])
   id            String   @id @default(uuid())
   latitude      Float
   longitude     Float

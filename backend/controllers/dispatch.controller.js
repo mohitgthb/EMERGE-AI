@@ -44,7 +44,7 @@ exports.listDispatches = async (req, res) => {
     res.json({ accidentDispatches, fireDispatches, policeDispatches });
   } catch (error) {
     console.error("Error listing dispatches:", error);
-    res.status(500).json({ message: "Failed to fetch dispatches", error: error.message });
+    res.status(500).json({ message: "Failed to fetch dispatches" });
   }
 };
 
@@ -103,7 +103,7 @@ exports.getDispatch = async (req, res) => {
     res.json({ dispatch, dispatchType });
   } catch (error) {
     console.error("Error fetching dispatch:", error);
-    res.status(500).json({ message: "Failed to fetch dispatch", error: error.message });
+    res.status(500).json({ message: "Failed to fetch dispatch" });
   }
 };
 
@@ -125,7 +125,7 @@ exports.getRouteInfo = async (req, res) => {
     res.json(route);
   } catch (error) {
     console.error("Error computing route:", error);
-    res.status(500).json({ message: "Failed to compute route", error: error.message });
+    res.status(500).json({ message: "Failed to compute route" });
   }
 };
 
@@ -153,7 +153,7 @@ exports.getNearestHospital = async (req, res) => {
     res.json({ hospital, distanceKm: dist, route });
   } catch (error) {
     console.error("Error finding nearest hospital:", error);
-    res.status(500).json({ message: "Failed to find nearest hospital", error: error.message });
+    res.status(500).json({ message: "Failed to find nearest hospital" });
   }
 };
 
@@ -188,7 +188,7 @@ exports.activateGreenCorridor = async (req, res) => {
     });
   } catch (error) {
     console.error("Error activating green corridor:", error);
-    res.status(500).json({ message: "Failed to activate green corridor", error: error.message });
+    res.status(500).json({ message: "Failed to activate green corridor" });
   }
 };
 
@@ -199,7 +199,7 @@ exports.deactivateGreenCorridor = async (req, res) => {
     res.json({ status: "DEACTIVATED" });
   } catch (error) {
     console.error("Error deactivating green corridor:", error);
-    res.status(500).json({ message: "Failed to deactivate", error: error.message });
+    res.status(500).json({ message: "Failed to deactivate" });
   }
 };
 
@@ -377,7 +377,7 @@ exports.updateVehicleStatus = async (req, res) => {
     res.json({ message: "Vehicle status updated", vehicle: updated });
   } catch (error) {
     console.error("Error updating vehicle status:", error);
-    res.status(500).json({ message: "Failed to update vehicle status", error: error.message });
+    res.status(500).json({ message: "Failed to update vehicle status" });
   }
 };
 
@@ -429,7 +429,7 @@ exports.getAnalytics = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching analytics:", error);
-    res.status(500).json({ message: "Failed to fetch analytics", error: error.message });
+    res.status(500).json({ message: "Failed to fetch analytics" });
   }
 };
 
@@ -615,7 +615,7 @@ exports.getStatusTimeline = async (req, res) => {
     res.json(timeline);
   } catch (error) {
     console.error("Error fetching status timeline:", error);
-    res.status(500).json({ message: "Failed to fetch timeline", error: error.message });
+    res.status(500).json({ message: "Failed to fetch timeline" });
   }
 };
 
@@ -744,7 +744,7 @@ exports.getDualRoutes = async (req, res) => {
     });
   } catch (error) {
     console.error("Error computing dual routes:", error);
-    res.status(500).json({ message: "Failed to compute dual routes", error: error.message });
+    res.status(500).json({ message: "Failed to compute dual routes" });
   }
 };
 
@@ -757,7 +757,7 @@ exports.getCluster = async (req, res) => {
     res.json(info);
   } catch (error) {
     console.error("Error fetching cluster info:", error);
-    res.status(500).json({ message: "Failed to fetch cluster", error: error.message });
+    res.status(500).json({ message: "Failed to fetch cluster" });
   }
 };
 
@@ -769,7 +769,7 @@ exports.getClusterEvents = async (req, res) => {
     res.json(events);
   } catch (error) {
     console.error("Error fetching cluster events:", error);
-    res.status(500).json({ message: "Failed to fetch cluster events", error: error.message });
+    res.status(500).json({ message: "Failed to fetch cluster events" });
   }
 };
 
@@ -804,6 +804,6 @@ exports.updateVehicleLocation = async (req, res) => {
     res.json({ message: "Location updated", vehicle: updated });
   } catch (error) {
     console.error("Error updating vehicle location:", error);
-    res.status(500).json({ message: "Failed to update location", error: error.message });
+    res.status(500).json({ message: "Failed to update location" });
   }
 };

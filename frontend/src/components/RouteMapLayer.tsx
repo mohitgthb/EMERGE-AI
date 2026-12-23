@@ -142,7 +142,7 @@ export function RouteMapLayer({
   hospitals = [],
   greenCorridorSignals = [],
   greenCorridorActive = false,
-  center = [34.0522, -118.2437],
+  center = [18.5204, 73.8567],
   zoom = 14,
   height = '450px',
   className,
@@ -166,10 +166,8 @@ export function RouteMapLayer({
     });
 
     tileLayerRef.current = L.tileLayer(
-      theme === 'light'
-        ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      { attribution: '&copy; OSM &copy; CARTO', maxZoom: 19 }
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }
     ).addTo(map);
 
     routeLayerRef.current = L.layerGroup().addTo(map);
@@ -188,9 +186,7 @@ export function RouteMapLayer({
   useEffect(() => {
     if (!tileLayerRef.current) return;
     tileLayerRef.current.setUrl(
-      theme === 'light'
-        ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
     );
   }, [theme]);
 

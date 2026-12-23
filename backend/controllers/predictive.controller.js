@@ -7,7 +7,7 @@ exports.getRiskData = async (req, res) => {
     res.json(data);
   } catch (err) {
     console.error("[Predictive] getRiskData error:", err.message);
-    res.status(500).json({ message: "Failed to get risk data", error: err.message });
+    res.status(500).json({ message: "Failed to get risk data" });
   }
 };
 
@@ -18,7 +18,7 @@ exports.getZones = async (req, res) => {
     res.json(zones);
   } catch (err) {
     console.error("[Predictive] getZones error:", err.message);
-    res.status(500).json({ message: "Failed to get zones", error: err.message });
+    res.status(500).json({ message: "Failed to get zones" });
   }
 };
 
@@ -29,7 +29,7 @@ exports.getTopZones = async (req, res) => {
     res.json(zones);
   } catch (err) {
     console.error("[Predictive] getTopZones error:", err.message);
-    res.status(500).json({ message: "Failed to get top zones", error: err.message });
+    res.status(500).json({ message: "Failed to get top zones" });
   }
 };
 
@@ -40,7 +40,7 @@ exports.getSuggestions = async (req, res) => {
     res.json(suggestions);
   } catch (err) {
     console.error("[Predictive] getSuggestions error:", err.message);
-    res.status(500).json({ message: "Failed to get suggestions", error: err.message });
+    res.status(500).json({ message: "Failed to get suggestions" });
   }
 };
 
@@ -51,7 +51,7 @@ exports.recalculate = async (req, res) => {
     res.json(data);
   } catch (err) {
     console.error("[Predictive] recalculate error:", err.message);
-    res.status(500).json({ message: "Failed to recalculate", error: err.message });
+    res.status(500).json({ message: "Failed to recalculate" });
   }
 };
 
@@ -99,6 +99,6 @@ exports.ingestDensity = async (req, res) => {
     res.json({ message: "Density data ingested" });
   } catch (err) {
     console.error("[Predictive] ingestDensity error:", err.message);
-    res.status(500).json({ message: "Failed to ingest density", error: err.message });
+    res.status(500).json({ message: "Failed to ingest density" });
   }
 };

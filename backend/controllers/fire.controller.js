@@ -40,7 +40,7 @@ exports.createFireIncident = async (req, res) => {
     res.status(201).json({ fireIncident, dispatch });
   } catch (error) {
     console.error("Error creating fire incident:", error);
-    res.status(500).json({ message: "Failed to create fire incident", error: error.message });
+    res.status(500).json({ message: "Failed to create fire incident" });
   }
 };
 
@@ -53,7 +53,7 @@ exports.listFireIncidents = async (req, res) => {
     res.json(fireIncidents);
   } catch (error) {
     console.error("Error listing fire incidents:", error);
-    res.status(500).json({ message: "Failed to fetch fire incidents", error: error.message });
+    res.status(500).json({ message: "Failed to fetch fire incidents" });
   }
 };
 
@@ -72,6 +72,6 @@ exports.getFireIncident = async (req, res) => {
     res.json(fireIncident);
   } catch (error) {
     console.error("Error getting fire incident:", error);
-    res.status(500).json({ message: "Failed to fetch fire incident", error: error.message });
+    res.status(500).json({ message: "Failed to fetch fire incident" });
   }
 };

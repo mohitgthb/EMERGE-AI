@@ -7,6 +7,8 @@ const statusBadgeVariants = cva(
   {
     variants: {
       variant: {
+        busy: 'bg-orange-500/10 text-orange-500',
+        active: 'bg-green-500/10 text-green-500',
         critical: 'bg-status-critical/15 text-status-critical border border-status-critical/30',
         high: 'bg-status-warning/15 text-status-warning border border-status-warning/30',
         medium: 'bg-status-info/15 text-status-info border border-status-info/30',
@@ -55,5 +57,5 @@ export function StatusBadge({ variant, children, pulse, className }: StatusBadge
 }
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
-  return <StatusBadge variant={severity} pulse={severity === 'critical'}>{severity}</StatusBadge>;
+  return <StatusBadge variant={severity.toLowerCase() as Lowercase<Severity>} pulse={severity === 'CRITICAL'}>{severity}</StatusBadge>;
 }

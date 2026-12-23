@@ -30,7 +30,7 @@ function useEffectiveRole(): UserRole {
   const { isAuthenticated, operator } = useAuthStore();
   const storeRole = useRoleStore((s) => s.currentRole);
   if (isAuthenticated && operator) return operatorRoleToUserRole(operator.role);
-  return storeRole;
+  return 'public';
 }
 
 function useNavItems(role: Exclude<UserRole, 'public'>): NavItem[] {
@@ -99,7 +99,8 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   if (role === 'public') return null;
 
-  const navItems = useNavItems(role);
+  const links = useNavItems(role);
+  const navItems = role === 'admin' ? links : links.filter(item=>item.path==='/dashboard');
 
   return (
     <>

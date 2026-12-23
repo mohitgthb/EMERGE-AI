@@ -6,18 +6,14 @@ import { TrafficSignalLayer } from '@/components/AmbulanceDemoPanel';
 import { useDemoStore } from '@/stores/demoStore';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useTheme } from 'next-themes';
 import { dispatchApi } from '@/services/api';
 import { getSocket, SOCKET_EVENTS } from '@/services/socket';
 import type { DualRouteResponse, GeoJSONLineString, VehicleStatusEvent } from '@/types';
 
-/** Theme-aware TileLayer that swaps between dark/light tiles */
+/** API-key-free base tile layer. */
 function ThemeTileLayer() {
-  const { theme } = useTheme();
-  const url = theme === 'light'
-    ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-  return <TileLayer url={url} attribution='&copy; <a href="https://carto.com">CARTO</a>' />;
+  const url = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  return <TileLayer url={url} attribution='&copy; OpenStreetMap contributors' />;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

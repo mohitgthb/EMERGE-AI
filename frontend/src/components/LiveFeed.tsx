@@ -8,7 +8,7 @@ const iconMap: Record<LiveEvent['type'], typeof AlertTriangle> = {
   dispatch: Truck,
   unit_update: Radio,
   accident: Zap,
-  system: Monitor,
+  system: Monitor, fire: AlertTriangle, vehicle_update: Truck,
 };
 
 const severityColor: Record<string, string> = {

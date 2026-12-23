@@ -1,11 +1,18 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "emerge-ai-secret-key-change-in-production";
+const { JWT_SECRET } = require("../config/runtime");
 
 /**
  * Verify JWT token from Authorization header or cookie
  */
-exports.authenticate = (req, res, next) => {
+async function currentOperator(claims) {
+  if (!claims?.id) return false;
+  const operator = await require('../config/db').operator.findUnique({where:{id:claims.id}});
+  return operator?.isActive && operator.role===claims.role &&
+    operator.vehicleId===(claims.vehicleId??null) && operator.hospitalId===(claims.hospitalId??null);
+}
+exports.currentOperator = currentOperator;
+exports.authenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith("Bearer ")
     ? authHeader.slice(7)
@@ -17,6 +24,7 @@ exports.authenticate = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    if (!await currentOperator(decoded)) return res.sendStatus(401);
     req.operator = decoded; // { id, operatorId, role, vehicleId, name }
     next();
   } catch (err) {
@@ -73,7 +81,7 @@ exports.requireVehicleOwnership = (req, res, next) => {
   // Admins can update any vehicle
   if (req.operator.role === "ADMIN") return next();
 
-  const targetVehicleId = req.body.vehicleId || req.params.vehicleId;
+  const targetVehicleId = req.body?.vehicleId || req.params.vehicleId;
 
   if (!targetVehicleId) {
     return res.status(400).json({ message: "vehicleId is required" });

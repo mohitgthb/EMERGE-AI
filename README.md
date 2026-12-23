@@ -257,35 +257,68 @@ Database transaction creates `Dispatch` with:
 
 ---
 
-## 🚀 Getting Started
+## Citizen and operator workflow
 
-### Prerequisites
-- Node.js 18+ (for native `fetch` support)
-- PostgreSQL database
-- npm/yarn
+This is an academic simulation. It does not contact public emergency services.
 
-### Installation
+Open [the citizen page](http://localhost:8080) to report an incident without an account. Use [team sign-in](http://localhost:8080/login) for vehicles and hospitals or [admin sign-in](http://localhost:8080/admin/login) to review reports. The [workflow and test guide](RESPONSE_WORKFLOW.md) covers dispatch policy, access controls, status transitions and integration tests.
 
-```bash
-# Navigate to backend
-cd backend
+Press **SOS**, allow location access and select a report type. Choose **Take photo** for the live camera or **Upload from gallery** for an existing image. Preview, retake or replace the photo before pressing **Send photo and location**.
 
-# Install dependencies
-npm install
+### Local reviewer logins
 
-# Configure environment
-cp .env.example .env
-# Edit .env with your database credentials
+Run `node dev.cjs` and open [the homepage](http://localhost:8080). The **Reviewer logins** panel appears beside the SOS section on desktop and below it on smaller screens. It is available only on local development hosts and is excluded from production builds.
 
-# Run Prisma migrations
-npx prisma migrate dev
+Select a role in the panel to open the corresponding form. Use the vehicle registration for ambulance, fire brigade and police accounts, or the hospital name for a hospital account. Administrators use their operator ID at [http://localhost:8080/admin/login](http://localhost:8080/admin/login).
 
-# Generate Prisma client
-npx prisma generate
+The panel lists sample IDs and the default password from `backend/seed-operators.js`. Existing accounts may have different passwords. If you used the Pune seed, use the password configured when seeding. Keep real passwords out of the repository.
 
-# Start server
-npm start
+### Existing installations
+
+Upgrading an existing installation requires the new SOS migration. Run `npm run db:migrate --prefix backend` and `npm run db:generate --prefix backend` before restarting the services.
+
+## Getting Started
+
+### Run all three services on Windows
+
+After the one-time setup below, start PostgreSQL and run this command from the project root in PowerShell.
+
+```powershell
+node dev.cjs
 ```
+
+The [launcher](dev.cjs) waits for the [backend database check](http://localhost:5000/health/ready) to pass before starting the AI server and frontend. Once the [model health check](http://127.0.0.1:8000/health) and frontend respond, open [EMERGE-AI](http://localhost:8080).
+
+Press **Ctrl+C** to stop all three services. PostgreSQL stays running. To verify startup and exit automatically, run `node dev.cjs --check` with the services stopped.
+
+### One-time setup
+
+Use Node.js 24 with npm, PostgreSQL and Python 3.12. Run these commands from the project root.
+
+```powershell
+npm ci --prefix backend
+npm ci --prefix frontend
+if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+```
+
+In `backend/.env`, set `DATABASE_URL` for your local PostgreSQL database and `JWT_SECRET` to at least 32 random characters. If the secret is missing or too short, the launcher generates a temporary secret when `NODE_ENV` is unset or set to `development`. You will need to sign in again after each restart.
+
+With PostgreSQL running, apply the migrations and generate the Prisma client.
+
+```powershell
+npm run db:migrate --prefix backend
+npm run db:generate --prefix backend
+```
+
+The launcher defaults to `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`. To use another interpreter, set `$env:EMERGE_PYTHON` to its full path in the same PowerShell session before launching. If the model dependencies are missing, install them with the selected interpreter.
+
+```powershell
+$python = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
+if ($env:EMERGE_PYTHON) { $python = $env:EMERGE_PYTHON }
+& $python -m pip install -r model/inference/api_requirements.txt tensorflow
+```
+
+For backend-only development, run `npm start --prefix backend` with a configured JWT secret.
 
 ### Environment Variables
 

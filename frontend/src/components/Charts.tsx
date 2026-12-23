@@ -88,7 +88,7 @@ export function StatusDistributionChart() {
     const escalated = sosEvents.filter((s) => s.status === 'ESCALATED').length;
     const rejected = sosEvents.filter((s) => s.status === 'REJECTED').length;
     const resolved = accidents.filter((a) => a.dispatch?.endtime).length
-      + fireIncidents.filter((f) => f.fireDispatch?.length).length;
+      + fireIncidents.filter((f) => f.dispatch?.endtime).length;
     return [
       { name: 'Pending', value: pending, fill: 'hsl(38, 92%, 50%)' },
       { name: 'Confirmed', value: confirmed, fill: 'hsl(210, 100%, 52%)' },

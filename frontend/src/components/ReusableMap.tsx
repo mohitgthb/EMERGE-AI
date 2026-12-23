@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 
 interface MapMarker {
@@ -34,11 +33,7 @@ export function ReusableMap({
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
-  const { theme } = useTheme();
-
-  const tileUrl = theme === 'light'
-    ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+  const tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
@@ -46,7 +41,7 @@ export function ReusableMap({
     const map = L.map(mapRef.current, { center, zoom, zoomControl: true });
 
     tileLayerRef.current = L.tileLayer(tileUrl, {
-      attribution: '&copy; OSM &copy; CARTO',
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
 

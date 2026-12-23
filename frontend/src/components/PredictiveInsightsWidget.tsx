@@ -7,7 +7,6 @@ import { RiskHeatmapLayer } from '@/components/RiskHeatmapLayer';
 import { predictiveApi } from '@/services/api';
 import { getSocket, SOCKET_EVENTS } from '@/services/socket';
 import L from 'leaflet';
-import { useTheme } from 'next-themes';
 import type { RiskZone, StandbySuggestion } from '@/types';
 import {
   Brain, RefreshCcw, Eye, EyeOff, AlertTriangle, TrendingUp, MapPin,
@@ -30,12 +29,7 @@ export function PredictiveInsightsWidget({ className }: PredictiveInsightsWidget
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
-  const { theme } = useTheme();
-
-  const tileUrl =
-    theme === 'light'
-      ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+  const tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   // Fetch data
   const fetchData = useCallback(async () => {
@@ -86,7 +80,7 @@ export function PredictiveInsightsWidget({ className }: PredictiveInsightsWidget
       zoomControl: true,
     });
     tileRef.current = L.tileLayer(tileUrl, {
-      attribution: '&copy; OSM &copy; CARTO',
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
     mapInstance.current = map;
@@ -98,7 +92,7 @@ export function PredictiveInsightsWidget({ className }: PredictiveInsightsWidget
     };
   }, []);
 
-  // Update tile URL on theme change
+  // Keep the tile layer URL stable if the widget rerenders.
   useEffect(() => {
     tileRef.current?.setUrl(tileUrl);
   }, [tileUrl]);

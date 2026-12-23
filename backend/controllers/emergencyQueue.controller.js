@@ -25,7 +25,7 @@ exports.listQueue = async (req, res) => {
     res.json(queue);
   } catch (error) {
     console.error("Error listing queue:", error);
-    res.status(500).json({ message: "Failed to fetch queue", error: error.message });
+    res.status(500).json({ message: "Failed to fetch queue" });
   }
 };
 
@@ -149,7 +149,7 @@ exports.reviewEmergency = async (req, res) => {
     }
   } catch (error) {
     console.error("Error reviewing emergency:", error);
-    res.status(500).json({ message: "Review failed", error: error.message });
+    res.status(500).json({ message: "Review failed" });
   }
 };
 
@@ -180,6 +180,6 @@ exports.getQueueStats = async (req, res) => {
     });
   } catch (error) {
     console.error("Error getting queue stats:", error);
-    res.status(500).json({ message: "Failed to fetch stats", error: error.message });
+    res.status(500).json({ message: "Failed to fetch stats" });
   }
 };
