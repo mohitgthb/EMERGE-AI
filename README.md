@@ -285,6 +285,12 @@ The free web service can sleep and its local upload files are lost on restarts. 
 
 See [Render's Express deployment guide](https://render.com/docs/deploy-node-express-app) and [free-tier limits](https://render.com/docs/free).
 
+### Frontend routing on Render
+
+For an existing static site, open **Settings > Redirects/Rewrites** and add a Rewrite from `/*` to `/index.html`. The production build also emits HTML entry pages for all known application routes, including /login and /admin/login, so those routes can be opened directly or refreshed. Use `npm run build` and publish `dist` from the frontend directory.
+
+Hosted reviewer links and sample password appear on the academic demo homepage. Admin sign-in is at https://emerge-ai.onrender.com/admin/login.
+
 ## Citizen and operator workflow
 
 This is an academic simulation. It does not contact public emergency services.
@@ -295,11 +301,11 @@ Press **SOS**, allow location access and select a report type. Choose **Take pho
 
 ### Local reviewer logins
 
-Run `node dev.cjs` and open [the homepage](http://localhost:8080). The **Reviewer logins** panel appears beside the SOS section on desktop and below it on smaller screens. It is available only on local development hosts and is excluded from production builds.
+Run `node dev.cjs` and open [the homepage](http://localhost:8080). The **Reviewer logins** panel appears beside the SOS section on desktop and below it on smaller screens. It appears locally and on the hosted academic demo at https://emerge-ai.onrender.com/. Other demo deployments can enable it with VITE_REVIEWER_MODE=true.
 
 Select a role in the panel to open the corresponding form. Use the vehicle registration for ambulance, fire brigade and police accounts, or the hospital name for a hospital account. Administrators use their operator ID at [http://localhost:8080/admin/login](http://localhost:8080/admin/login).
 
-The panel lists sample IDs and the default password from `backend/seed-operators.js`. Existing accounts may have different passwords. If you used the Pune seed, use the password configured when seeding. Keep real passwords out of the repository.
+The local panel defaults to the seed-operators.js password. The hosted demo uses EmergeDemo@2026 for the Pune seed accounts. If needed, override the public demo password with VITE_REVIEWER_PASSWORD at build time. Existing accounts may have different passwords. If you used the Pune seed, use the password configured when seeding. Keep real passwords out of the repository.
 
 ### Existing installations
 

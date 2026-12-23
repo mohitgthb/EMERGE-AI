@@ -1,3 +1,4 @@
+import { apiOrigin as API_URL } from './origins';
 import axios, { AxiosError, type AxiosInstance } from 'axios';
 import type {
   Accident,
@@ -29,7 +30,7 @@ import type {
 } from '@/types';
 
 // ─── Axios Instance ──────────────────────────────────────────────────────────
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
+
 
 const api: AxiosInstance = axios.create({
   baseURL: `${API_URL}/api`,
@@ -239,7 +240,7 @@ export const signalApi = {
 // ─── Auth ────────────────────────────────────────────────────────────────────
 export const authApi = {
   login: (operatorId: string, password: string) =>
-    api.post<LoginResponse>('/auth/login', { operatorId, password, admin: location.pathname === '/admin/login' }).then((r) => r.data),
+    api.post<LoginResponse>('/auth/login', { operatorId, password, admin: /^\/admin\/login\/?$/i.test(location.pathname) }).then((r) => r.data),
   vehicleLogin: (vehicleNo: string, password: string, role?: string) =>
     api.post<LoginResponse>('/auth/vehicle-login', { vehicleNo, password, role }).then((r) => r.data),
   hospitalLogin: (hospitalName: string, password: string) =>

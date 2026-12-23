@@ -1,3 +1,4 @@
+import { apiOrigin } from '@/services/origins';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEmergencyStore } from '@/stores/emergencyStore';
@@ -463,7 +464,7 @@ export default function SOSPage() {
                   <div>
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Evidence Image</p>
                     <img
-                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${selectedSOS.imageUrl}`}
+                      src={`${apiOrigin}${selectedSOS.imageUrl}`}
                       alt="SOS Evidence"
                       className="w-full rounded-lg border object-cover max-h-48"
                     />

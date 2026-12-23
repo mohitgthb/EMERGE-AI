@@ -9,7 +9,7 @@ export default function LoginPage() {
   const { login, loginWithHospital, loginWithVehicle, loading, error } = useAuthStore();
   const navigate = useNavigate();
 
-  const mode: LoginMode = location.pathname === '/admin/login' ? 'operator' : 'vehicle';
+  const mode: LoginMode = /^\/admin\/login\/?$/i.test(location.pathname) ? 'operator' : 'vehicle';
   const [role,setRole] = useState(() => {
     const requested = new URLSearchParams(location.search).get('role');
     return mode === 'vehicle' && requested && ['AMBULANCE','FIRE_BRIGADE','POLICE','HOSPITAL'].includes(requested)

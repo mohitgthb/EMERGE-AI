@@ -7,7 +7,7 @@ const accounts = [
   { label: 'Hospital', role: 'HOSPITAL', id: 'HOSP-001', login: 'Ruby Hall Clinic' },
 ];
 
-export default function ReviewerSidebar() {
+export default function ReviewerSidebar({ password }: { password: string }) {
   return (
     <aside aria-label="Reviewer logins" className="mx-4 mb-6 rounded-xl border bg-card p-5 text-sm shadow-sm lg:mx-0 lg:mt-10">
       <h2 className="flex items-center gap-2 text-lg font-bold">
@@ -15,8 +15,8 @@ export default function ReviewerSidebar() {
       </h2>
       <p className="mt-2 text-xs text-muted-foreground">Select a role, then enter the registration number or hospital name shown below.</p>
       <div className="my-4 rounded-lg bg-primary/10 p-3">
-        <p className="text-xs font-medium">Default password for all five accounts</p>
-        <code className="select-all text-base font-semibold text-primary">emerge123</code>
+        <p className="text-xs font-medium">Sample password for all five accounts</p>
+        <code className="select-all text-base font-semibold text-primary">{password}</code>
       </div>
       <ul className="divide-y">
         {accounts.map(({ label, role, id, login }) => (
@@ -35,7 +35,7 @@ export default function ReviewerSidebar() {
         <p className="text-xs text-muted-foreground">Admin login URL</p>
         <a href="/admin/login" className="break-all text-primary underline">{window.location.origin}/admin/login</a>
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">Local demo only. If the accounts were reseeded with a different password, use that password instead.</p>
+      <p className="mt-4 text-xs text-muted-foreground">Academic demo accounts for reviewers. If the database was reseeded, use the current demo password.</p>
     </aside>
   );
 }

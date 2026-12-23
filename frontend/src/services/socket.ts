@@ -1,6 +1,7 @@
+import { socketOrigin as SOCKET_URL } from './origins';
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL?.replace(/\/$/, '') || 'http://localhost:5000';
+
 
 let socket: Socket | null = null;
 

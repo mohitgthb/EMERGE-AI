@@ -1,3 +1,4 @@
+import { hostedDemo } from '@/services/origins';
 import ReviewerSidebar from '@/components/ReviewerSidebar';
 import SOSCameraModal from '@/components/SOSCameraModal';
 import { compressToMaxSize } from '@/lib/imageCompression';
@@ -7,7 +8,9 @@ import { Radio, Camera, ImagePlus, Clock, Phone, AlertTriangle } from 'lucide-re
 import { Button } from '@/components/ui/button';
 
 export default function LandingPage(){
-  const showReviewer = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const localDemo = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const showReviewer = hostedDemo || localDemo || import.meta.env.VITE_REVIEWER_MODE === 'true';
+  const reviewerPassword = import.meta.env.VITE_REVIEWER_PASSWORD || (localDemo ? 'emerge123' : 'EmergeDemo@2026');
   const [coords,setCoords]=useState<GeolocationCoordinates>();
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
@@ -131,7 +134,7 @@ export default function LandingPage(){
           </div>
         </div>
       </section>
-      {showReviewer && <ReviewerSidebar />}
+      {showReviewer && <ReviewerSidebar password={reviewerPassword} />}
       </div>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
