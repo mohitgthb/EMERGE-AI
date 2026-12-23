@@ -14,7 +14,7 @@ exports.processVideo = async (req, res) => {
     form.append("file", fs.createReadStream(videoPath));
 
     const aiResponse = await axios.post(
-      "http://localhost:8000/detect/video",
+      `${process.env.AI_SERVICE_URL || process.env.AI_API_URL || "http://localhost:8000"}/detect/video`,
       form,
       { headers: form.getHeaders() }
     );

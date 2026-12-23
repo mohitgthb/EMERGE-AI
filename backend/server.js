@@ -9,6 +9,7 @@ const socket = require("./socket");
 const http = require("node:http");
 const path = require("node:path");
 const app = express();
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
 app.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -115,7 +116,7 @@ app.use((err, _req, res, next) => {
 async function start() {
   await ping();
   setInterval(require("./services/response").drain, 30000).unref();
-  server.listen(process.env.PORT || 5000, () => {
+  server.listen(process.env.PORT || 5000, "0.0.0.0", () => {
     console.log("EMERGE-AI API listening", server.address().port);
     startPeriodicRecalc();
   });

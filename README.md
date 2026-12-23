@@ -257,6 +257,32 @@ Database transaction creates `Dispatch` with:
 
 ---
 
+## Deploy the backend on Render
+
+Create a PostgreSQL database in the Render dashboard (or use another hosted PostgreSQL database). Copy its connection URL into the backend service's DATABASE_URL environment variable.
+
+Connect this GitHub repository to a Render Blueprint using render.yaml, or create a Node Web Service with these settings.
+
+| Setting | Value |
+| --- | --- |
+| Root directory | backend |
+| Runtime | Node 24.13.1 |
+| Build command | npm ci --include=dev && npm run db:generate |
+| Start command | npm run db:migrate && npm start |
+| Health check | /health/ready |
+
+Set NODE_ENV=production, provide DATABASE_URL and FRONTEND_URLS, and generate a random JWT_SECRET of at least 32 characters. FRONTEND_URLS is a comma-separated list of the actual HTTPS frontend origins, with no trailing slash. If the frontend is not yet deployed, enter its planned HTTPS origin and update it later. Render supplies PORT automatically.
+
+Set AI_API_URL and AI_SERVICE_URL to the deployed Python model service URL when available. Until then, SOS reports go to manual review. Set OSRM_BASE_URL to a reachable routing service for road routes.
+
+A new database needs operator and vehicle data before login or dispatch can work. For an isolated academic demo database, run the existing Pune seed from your local backend directory against the hosted database's external connection URL with NODE_ENV=development and a private SEED_PASSWORD of at least 12 characters. The seed updates existing sample accounts, so use an empty demo database. Do not use local default credentials for a public deployment.
+
+Once deployment succeeds, open the Render service URL with /health/ready appended. Configure the frontend's VITE_API_URL and VITE_SOCKET_URL to the backend HTTPS origin and rebuild the frontend.
+
+The free web service can sleep and its local upload files are lost on restarts. Use a persistent disk or external storage for retained incident evidence. Check the Render database plan's expiration and retention terms before storing data.
+
+See [Render's Express deployment guide](https://render.com/docs/deploy-node-express-app) and [free-tier limits](https://render.com/docs/free).
+
 ## Citizen and operator workflow
 
 This is an academic simulation. It does not contact public emergency services.
