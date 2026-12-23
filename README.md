@@ -261,6 +261,8 @@ Database transaction creates `Dispatch` with:
 
 Create a PostgreSQL database in the Render dashboard (or use another hosted PostgreSQL database). Copy its connection URL into the backend service's DATABASE_URL environment variable.
 
+For a Render-hosted backend, use the database's Internal Database URL when both services are in the same Render workspace and region. The public External Database URL requires TLS. The runtime enables verified TLS for Render external hostnames unless a connection SSL mode is already set.
+
 Connect this GitHub repository to a Render Blueprint using render.yaml, or create a Node Web Service with these settings.
 
 | Setting | Value |

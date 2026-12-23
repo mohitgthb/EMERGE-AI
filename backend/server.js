@@ -132,8 +132,13 @@ function shutdown() {
 if (require.main === module) {
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
-  start().catch(() => {
-    console.error("Database startup check failed");
+  start().catch((error) => {
+    // Keep the diagnostic useful without logging credentials or connection URLs.
+    const url = new URL(process.env.DATABASE_URL);
+    let detail = String(error.message || error).replace(/postgres(?:ql)?:\/\/[^\s]+/gi, "[database URL]");
+    const passwords = [url.password, decodeURIComponent(url.password)].filter(Boolean);
+    for (const password of passwords) detail = detail.split(password).join("[redacted]");
+    console.error("Database startup check failed", error.code || error.name, detail);
     process.exit(1);
   });
 }
